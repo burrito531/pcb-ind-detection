@@ -1,0 +1,15 @@
+runs/
+data/clean/
+*.pt
+*.onnx
+*.engine
+*.log
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+*.part
+
+# quick/smoke experiment outputs are not results
+reports/*_quick.*

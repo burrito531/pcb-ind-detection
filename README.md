@@ -1,0 +1,156 @@
+# PCB-IND 缺陷检测：AOI 候选复判模块
+
+> 一个可以嵌进真实 AOI 产线的小模块：把 AOI 设备报出的可疑 ROI 裁块送进检测模型，判定"真缺陷 / 伪缺陷"并给出类别、位置、置信度。
+> 同时这是一个**可复现的迁移学习实验台**：所有改动都有 3-seed 方差基线和对照实验支撑。
+
+---
+
+## 1. 这个模块在业务里的位置
+
+AOI（自动光学检测）设备的检出策略天生偏松——宁可多报也不漏报，所以产线上每一块板都会产生大量**候选异常**（candidate）。这些候选里有相当比例是伪缺陷：助焊剂残留、板面纹理、光照不均、工艺痕迹。
+
+传统处理方式是人工作业员逐张看 AOI 裁出来的 ROI 小图复判。这个模块就是把这一步自动化：
+
+```
+AOI 设备
+   │  报出可疑位置 (x, y, score)
+   ▼
+[ ROI 裁块 ]  ── 300×300 灰度/彩色 patch
+   │
+   ▼
+[ 本模块：缺陷分类 + 定位 ]  ← 就是这里
+   │  {is_defect, class, conf, bbox, latency}
+   ▼
+[ 复判规则 ]  conf > τ_high → 自动判定
+   │          conf < τ_low  → 转人工
+   ▼
+MES / 复判终端
+```
+
+**模块的验收指标不是 mAP，而是产线语言**：
+
+| 指标 | 含义 | 为什么重要 |
+|---|---|---|
+| 误报率 (false-call rate) | 把 OK 判成 NG 的比例 | 误报高 → 作业员被淹没，产线不愿用 |
+| 漏报率 (escape rate) | 把 NG 判成 OK 的比例 | 漏报高 → 流出到客户，这是召回 |
+| 单张耗时 | 端到端 p50 / p95 | 决定模块能不能跟上产线节拍 |
+| 阈值工作点 | 给定误报率下的召回 | 业务方真正会调的那个旋钮 |
+
+论文口径的 mAP 是**训练阶段的内部指标**；这个模块最终要交付的是"给定误报率 τ 下的召回"曲线。两者都要有，但别混为一谈。
+
+---
+
+## 2. 数据
+
+**PCB-IND v4**（[Zenodo](https://zenodo.org/records/18000850)，DOI `10.5281/zenodo.18000850`，CC BY 4.0）
+福建富强精美电路板有限公司 AOI 产线 ROI 裁块，8 类缺陷，4789 张 300×300。
+
+| split | 图片 | 框 |
+|---|---|---|
+| train | 3833 | 4745 |
+| val | 478 | 638 |
+| test | 478 | 547 |
+
+- 跨 split 重复图（md5）：**0**
+- 空标签（hard negative）：127
+- 已修复的标注问题：2 个（1 个退化框、1 个亚像素框）——见 [reports/fix_report.md](reports/fix_report.md)
+- 完整审计：[reports/data_audit.md](reports/data_audit.md)
+
+**这个数据集的核心难点**（决定了后面所有实验的设计）：
+
+| 难点 | 数据 | 影响 |
+|---|---|---|
+| 小目标 | 43.8% 的框 < 32×32px，14.8% < 16×16px，p10 = 14.3px | P3 层（stride 8）在 640 输入下是 80×80，小目标只占 2~3 个格子 |
+| 类内尺度差 10 倍 | scratch 中位 256px vs mouse_bite 中位 23px | 报总 mAP 会掩盖真相，必须分类报 AP |
+| 类别不平衡 | 12.99 : 1（missing_copper 1715 vs open 132） | open 类 AP 方差极大，必须多 seed |
+
+> **注意：300×300 原图送进 640 输入是上采样，不产生新信息。** 收益来自"更大的特征图让 P3 对应的原图区域变小"，所以正确的说法是「检测器的有效分辨率」，不是「图像分辨率」。这个区分是 E2 实验的立论基础。
+
+---
+
+## 3. 快速开始
+
+```bash
+# 环境
+conda activate yolo    # ultralytics 8.4.124
+
+# 1. 审计源数据（只读，不修改）
+python scripts/01_audit_data.py
+
+# 2. 生成清洗后的镜像 + data yaml
+python scripts/02_build_clean.py --overwrite
+
+# 3. 冒烟测试（2 epoch，6% 数据，约 1 分钟）
+python scripts/03_smoke_train.py
+
+# 4. 跑实验（配置驱动，见 configs/）
+python scripts/run.py e2_scale_320 --dry-run   # 只看最终合并后的参数
+python scripts/run.py e2_scale_320 --quick     # 2 epoch / 8% 数据，验证链路
+python scripts/run.py e0_baseline_s            # 3 seed 全程
+```
+
+实验结果自动落到 `reports/<config>.csv`（每个 seed 一行）和 `reports/<config>.json`（含 mean±std）。
+
+清洗后的镜像用**硬链接**指向原图，不额外占磁盘（同盘符下 `os.link`）。
+
+---
+
+## 4. 目录结构
+
+```
+pcb-ind-detection/
+├── data/
+│   ├── pcb_ind.yaml          # 生成的绝对路径配置
+│   └── clean/                # 清洗后的镜像（images 为硬链接）
+├── src/pcbdefect/
+│   ├── data/                 # audit.py（只读审计）+ clean.py（修复）
+│   ├── train/                # 配置驱动训练、seed 控制、结果汇总
+│   ├── eval/                 # 分桶 AP、混淆矩阵、错误分析
+│   ├── deploy/               # ONNX/TensorRT 导出、端到端分段计时
+│   └── service/              # 推理服务（FastAPI）
+├── scripts/                  # 可执行入口，编号即执行顺序
+├── configs/                  # 每个实验一份 yaml
+├── reports/                  # 审计报告、实验总表、图表
+└── runs/                     # 训练输出（gitignore）
+```
+
+---
+
+## 5. 实验进度
+
+| 编号 | 实验 | 状态 | 结果 |
+|---|---|---|---|
+| — | 数据审计与清洗 | ✅ 完成 | 5930 框保留，2 处标注问题已修，0 泄漏 |
+| — | 训练链路冒烟 | ✅ 完成 | train→val→best.pt 全通，4 个单测通过 |
+| — | P2 头代价实测 | ✅ 完成 | +83,792 参数（+3.2%），6.67 → 11.01 GFLOPs（+65%），batch 8→4 |
+| E0 | 3-seed 方差基线（YOLO11s @640, 100ep） | ⬜ 待跑 | — |
+| E1 | 冻结策略 / 分层学习率（3 组 × 3 seed） | ⬜ 待跑 | — |
+| E2 | 输入尺度 320 / 640 / 960 | ⬜ 待跑 | — |
+| E3 | P2 检测头 | ⬜ 待跑 | — |
+| E4 | 类别不平衡处理 | ⬜ 待跑 | — |
+| E5 | 异构架构对照（RT-DETR-l） | ⬜ 可选 | — |
+| E6 | ONNX/TensorRT + 端到端分段计时 | ⬜ 待跑 | — |
+
+显著性规则：**任何改动，提升小于 2σ（E0 测得的 seed 间标准差）一律判为不显著。**
+
+> P2 头的算力代价是先量后跑的结果，不是估计：`yolo11n` 2,624,080 参数 / 6.67 GFLOPs@640，加 P2 分支后 2,707,872 / 11.01；stride 从 `[8,16,32]` 变成 `[4,8,16,32]`。**多出来的 65% 算力换来的收益是否值，正是 E3 要回答的问题**，如果 mAP 提升不足 2σ，这条就该写进"失败案例"而不是"改进点"。
+
+---
+
+## 6. 已知问题
+
+- `open` 类仅 132 个框，单类 AP 方差大，需要 3 seed 才敢下结论。
+- `scratch` 的标注框偏松（中位 256px，几乎横跨整图），会拉低 mAP@0.5:0.95，但这是标注协议问题不是模型问题。
+- 127 个空标签待人工抽查：如果其中其实是漏标，会直接压低 recall。清单见 `reports/empty_label_review.csv`。
+- 数据只有 2D patch，无深度、无全板上下文，不能直接用于全板搜索场景。
+
+---
+
+## 7. 引用
+
+```
+Yan, Hao. PCB-IND: Industrial Printed Circuit Board Surface Defect Dataset for Object Detection.
+Zenodo. https://doi.org/10.5281/zenodo.18000850
+```
+
+使用本数据集需同时引用关联论文与 Zenodo 记录。

@@ -1,0 +1,6 @@
+extends: base.yaml
+exp: E0
+desc: "3-seed 方差基线：YOLO11s @640, 100 epoch。后续所有改动以此 σ 判定显著性"
+model: yolo11s.pt
+train:
+  epochs: 100

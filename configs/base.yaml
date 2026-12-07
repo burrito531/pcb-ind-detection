@@ -1,0 +1,41 @@
+# Shared defaults for every experiment.
+# Individual configs `extends: base.yaml` and override only what they change --
+# that is how we keep the "everything except the variable is fixed" promise.
+
+data: data/pcb_ind.yaml
+seeds: [0, 1, 2]
+
+# Augmentation policy tuned for AOI ROI patches, not COCO-scene images:
+#   * patches are cropped around the reported anomaly, so the defect is
+#     centre-biased -> keep translate and scale small or augmentation can
+#     crop the very object we are teaching the model to find;
+#   * mosaic merges four 300px patches into a 640 tile, which costs almost no
+#     target scale (unlike on 640px originals), so it stays on nearly to the end.
+train:
+  epochs: 100
+  imgsz: 640
+  batch: 8
+  workers: 4
+  amp: true
+  optimizer: auto
+  lr0: 0.01
+  lrf: 0.01
+  cos_lr: true
+  warmup_epochs: 3.0
+  weight_decay: 0.0005
+  momentum: 0.937
+  box: 7.5
+  cls: 0.5
+  dfl: 1.5
+  patience: 30
+  # augmentation
+  mosaic: 1.0
+  close_mosaic: 10
+  scale: 0.2
+  translate: 0.05
+  fliplr: 0.5
+  flipud: 0.0
+  degrees: 0.0
+  hsv_h: 0.0
+  hsv_s: 0.3
+  hsv_v: 0.3

@@ -1,0 +1,26 @@
+# training
+ultralytics>=8.4,<9
+torch>=2.0
+torchvision>=0.15
+numpy>=1.24
+pyyaml>=6.0
+pillow>=10.0
+
+# eval / analysis
+pandas>=2.0
+matplotlib>=3.7
+scipy>=1.10
+
+# deployment
+onnx>=1.15
+onnxruntime>=1.17
+# tensorrt: install from NVIDIA matching your CUDA, not via pip on Windows
+pycocotools>=2.0
+
+# service
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+
+# dev
+pytest>=8.0

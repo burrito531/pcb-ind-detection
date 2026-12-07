@@ -1,0 +1,7 @@
+extends: base.yaml
+exp: E1a
+desc: "只训检测头：冻结 backbone 前 10 层"
+model: yolo11n.pt
+train:
+  epochs: 60
+  freeze: 10

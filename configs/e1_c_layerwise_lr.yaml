@@ -1,0 +1,9 @@
+extends: base.yaml
+exp: E1c
+desc: "全解冻 + 分层学习率：backbone lr = head lr / 10"
+model: yolo11n.pt
+train:
+  epochs: 60
+  freeze: 0
+layerwise_lr:
+  divisor: 10.0
