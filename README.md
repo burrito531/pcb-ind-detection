@@ -135,6 +135,15 @@ pcb-ind-detection/
 
 > P2 头的算力代价是先量后跑的结果，不是估计：`yolo11n` 2,624,080 参数 / 6.67 GFLOPs@640，加 P2 分支后 2,707,872 / 11.01；stride 从 `[8,16,32]` 变成 `[4,8,16,32]`。**多出来的 65% 算力换来的收益是否值，正是 E3 要回答的问题**，如果 mAP 提升不足 2σ，这条就该写进"失败案例"而不是"改进点"。
 
+### 单 epoch 实测成本（`reports/timing.json`）
+
+| 配置 | 每 epoch | 100 ep × 3 seed | 60 ep × 3 seed |
+|---|---|---|---|
+| YOLO11n @640 b8 | 114.8 s | 9.6 h | 5.7 h |
+| YOLO11s @640 b8 | 119.5 s | 10.0 h | 6.0 h |
+
+**一个反直觉的实测结论：YOLO11s 只比 YOLO11n 慢 4%。** 在这个数据集上，一个 epoch 的时间由数据加载（4 workers、mosaic 拼图、每 epoch 478 张验证）决定，不是由 GPU 决定，所以"用 n 代替 s 省时间"的假设不成立——**消融可以直接在 s 上做**，结论不需要再换模型复核。这也是为什么所有排期都用实测秒数而不是 FLOPs 比例来推。
+
 ---
 
 ## 6. 已知问题
@@ -143,6 +152,8 @@ pcb-ind-detection/
 - `scratch` 的标注框偏松（中位 256px，几乎横跨整图），会拉低 mAP@0.5:0.95，但这是标注协议问题不是模型问题。
 - 127 个空标签待人工抽查：如果其中其实是漏标，会直接压低 recall。清单见 `reports/empty_label_review.csv`。
 - 数据只有 2D patch，无深度、无全板上下文，不能直接用于全板搜索场景。
+- **6 GB 显存 + Windows 桌面占用（约 1.7 GB）会导致 PyTorch 显存分配器碎片化**：报错形如 `memory allocation failed ... while trying to allocate 20971520 bytes (free: 4334813184)`，接着 `CUDA error: invalid resource handle`。已由 `pcbdefect/__init__.py` 里的 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 修复（修复前两次崩、修复后零次）。换机器时这段不要删。
+- 训练是 data-loader bound 而不是 GPU bound（见上方实测），所以提速要从 `workers` / `cache='ram'` 入手，不是改模型。
 
 ---
 

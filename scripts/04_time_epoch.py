@@ -31,6 +31,11 @@ CANDIDATES = [
 def time_one_epoch(name: str, weights: str, imgsz: int, batch: int) -> dict:
     from ultralytics import YOLO
 
+    from pcbdefect.train.runner import load_config
+
+    # Use the real augmentation/hyper-parameters from base.yaml: timing with
+    # stock defaults would measure a different job than the one we will run.
+    args = dict(load_config("base")["train"])
     run_name = f"time_{name}_{imgsz}"
     started = time.perf_counter()
     model = YOLO(weights)
@@ -39,12 +44,14 @@ def time_one_epoch(name: str, weights: str, imgsz: int, batch: int) -> dict:
         epochs=1,
         imgsz=imgsz,
         batch=batch,
+        workers=4,
         project=str(REPO_ROOT / "runs" / "timing"),
         name=run_name,
         exist_ok=True,
         plots=False,
         verbose=False,
         seed=0,
+        **{k: v for k, v in args.items() if k not in {"epochs", "imgsz", "batch", "workers"}},
     )
     wall = time.perf_counter() - started
     results = Path(model.trainer.save_dir) / "results.csv"

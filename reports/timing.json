@@ -1,0 +1,24 @@
+{
+  "measured": [
+    {
+      "model": "yolo11n",
+      "imgsz": 640,
+      "batch": 8,
+      "epoch_s": 114.8,
+      "wall_s": 177.0
+    },
+    {
+      "model": "yolo11s",
+      "imgsz": 640,
+      "batch": 8,
+      "epoch_s": 119.5,
+      "wall_s": 186.4
+    }
+  ],
+  "estimates": {
+    "note": "seconds are per epoch including validation on the 478-image val split",
+    "e0_100ep_x3seeds_h": 10.0,
+    "e0_60ep_x3seeds_h": 6.0,
+    "ablation_60ep_x1seed_h": 1.9
+  }
+}

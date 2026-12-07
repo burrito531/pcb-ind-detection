@@ -1,2 +1,0 @@
-config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
-e1_c_layerwise_lr,2.0,E1c,1e-05,0.0,3e-05,0.03218,D:\dsh-work\work\pcb-ind-detection\runs\e1_c_layerwise_lr_s0,0
