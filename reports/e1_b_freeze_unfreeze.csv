@@ -1,0 +1,2 @@
+config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
+e1_b_freeze_unfreeze,2.0,E1b,0.00618,0.00165,0.63039,0.03949,D:\dsh-work\work\pcb-ind-detection\runs\e1_b_freeze_unfreeze_s0_stage2,0

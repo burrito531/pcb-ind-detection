@@ -205,6 +205,10 @@ def run_experiment(
         epochs = epochs or 2
         fraction = fraction if fraction is not None else 0.08
         seeds = seeds[:1]
+        if stages:
+            # Keep the two-stage shape but shrink both stages, so the plumbing
+            # (checkpoint hand-off between stages) is still exercised.
+            stages = [dict(stage, epochs=epochs) for stage in stages]
 
     rows = []
     for seed in seeds:
