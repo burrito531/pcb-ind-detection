@@ -104,6 +104,26 @@ python scripts/run.py e0_baseline_s --seeds 1 2    # 明天补
 
 清洗后的镜像用**硬链接**指向原图，不额外占磁盘（同盘符下 `os.link`）。
 
+### 分析一个 checkpoint
+
+训练日志只给一个 mAP，回答不了"这次改动帮了哪类目标"。分析脚本把同一套 AP 套到切片上：
+
+```bash
+# 训练还在跑时看它当前的权重（--device cpu 可以不抢显存）
+python scripts/05_analyze.py --run runs/e0_baseline_s_s0 --split val --device cpu
+
+# 训完看测试集
+python scripts/05_analyze.py --run runs/e0_baseline_s_s0 --split test
+```
+
+产出 `reports/analysis_<run>_<split>.md`，含五张表：总览、分类别 AP/P/R/F1、按目标尺寸分桶 AP、混淆矩阵（带"背景误报"和"漏检"边距）、误报归因（背景误报 / 定位偏差 / 类别混淆）、阈值-误报率-漏报率曲线。
+
+三个读表时要记住的点：
+
+- **分桶用等效边长 sqrt(w·h)，边界 16 / 32 / 64 px**（原图像素）。不用面积是因为 `scratch` 的框又长又扁，按面积算"大目标"，但它恰恰最难。
+- **预测匹配到范围外真值时，在该桶里算忽略而不是误报**（COCO 的 area-range 规则）。否则每个大缺陷都会在 tiny 桶里变成误报。
+- **本报告的 mAP 会略低于训练日志**：这里要求一对一匹配（一个真值只能被一个预测认领），ultralytics 允许重复认领。看趋势，不要拿绝对值和日志逐位比。
+
 ---
 
 ## 4. 目录结构
@@ -134,7 +154,7 @@ pcb-ind-detection/
 | — | 数据审计与清洗 | ✅ 完成 | 5930 框保留，2 处标注问题已修，0 泄漏 |
 | — | 训练链路冒烟 | ✅ 完成 | train→val→best.pt 全通，4 个单测通过 |
 | — | P2 头代价实测 | ✅ 完成 | +83,792 参数（+3.2%），6.67 → 11.01 GFLOPs（+65%），batch 8→4 |
-| E0 | 3-seed 方差基线（YOLO11s @640, 100ep） | ⬜ 待跑 | — |
+| E0 | 3-seed 方差基线（YOLO11s @640, 100ep） | 🟡 跑中 | 3 seed 连跑中，见 `DEVLOG.md` |
 | E1 | 冻结策略 / 分层学习率（3 组 × 3 seed） | ⬜ 待跑 | — |
 | E2 | 输入尺度 320 / 640 / 960 | ⬜ 待跑 | — |
 | E3 | P2 检测头 | ⬜ 待跑 | — |
