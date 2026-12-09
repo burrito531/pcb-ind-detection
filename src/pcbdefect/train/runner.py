@@ -253,25 +253,44 @@ def run_experiment(
 
 
 def _write_report(exp: str, config_name: str, rows: list[dict[str, Any]]) -> None:
-    """Write per-seed rows to CSV and a mean +/- std line to reports/exp_table.md."""
+    """Upsert per-seed rows, then write the mean +/- std summary.
+
+    Seeds are merged rather than overwritten because a 10-hour experiment is
+    routinely split across sessions: run seeds 0 tonight, 1 and 2 tomorrow, and
+    the spread must still be computed over all three. Overwriting would leave a
+    report that silently claims n=1.
+    """
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = REPORT_DIR / f"{config_name}.csv"
-    fieldnames = sorted({key for row in rows for key in row})
+
+    merged: dict[int, dict[str, Any]] = {}
+    if csv_path.exists():
+        with csv_path.open(newline="", encoding="utf-8") as handle:
+            for old in csv.DictReader(handle):
+                if old.get("exp") == exp and old.get("config") == config_name:
+                    merged[int(float(old["seed"]))] = old
+    for row in rows:
+        merged[int(row["seed"])] = {k: (str(v) if not isinstance(v, str) else v) for k, v in row.items()}
+    all_rows = [merged[key] for key in sorted(merged)]
+
+    fieldnames = sorted({key for row in all_rows for key in row})
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(all_rows)
 
-    summary: dict[str, Any] = {"exp": exp, "config": config_name, "n_seeds": len(rows)}
+    summary: dict[str, Any] = {"exp": exp, "config": config_name, "n_seeds": len(all_rows)}
     for key in ("mAP50", "mAP50_95", "precision", "recall"):
-        values = [row[key] for row in rows if key in row]
+        values = [float(row[key]) for row in all_rows if row.get(key) not in (None, "")]
         if values:
             summary[key] = statistics.mean(values)
             summary[f"{key}_std"] = statistics.stdev(values) if len(values) > 1 else 0.0
 
     json_path = REPORT_DIR / f"{config_name}.json"
-    json_path.write_text(json.dumps({"summary": summary, "runs": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
+    json_path.write_text(
+        json.dumps({"summary": summary, "runs": all_rows}, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     print(
         f"[{exp}] mAP50 {summary.get('mAP50', float('nan')):.4f} "
-        f"+/- {summary.get('mAP50_std', 0.0):.4f} over {len(rows)} seed(s) -> {csv_path}"
+        f"+/- {summary.get('mAP50_std', 0.0):.4f} over {len(all_rows)} seed(s) -> {csv_path}"
     )

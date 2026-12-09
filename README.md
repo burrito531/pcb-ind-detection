@@ -91,6 +91,17 @@ python scripts/run.py e0_baseline_s            # 3 seed 全程
 
 实验结果自动落到 `reports/<config>.csv`（每个 seed 一行）和 `reports/<config>.json`（含 mean±std）。
 
+**分批跑同一个实验是正常用法**，不用一次挂满 10 小时：
+
+```bash
+python scripts/run.py e0_baseline_s --seeds 0      # 今晚
+python scripts/run.py e0_baseline_s --seeds 1 2    # 明天补
+```
+
+报告按 seed 做 upsert，不会覆盖已有行，σ 始终按"目前跑过的全部 seed"计算——补完 seed 后 `n_seeds` 变成 3，而不是把前一次的结论冲掉。
+
+两个实现细节值得知道：重跑同一个 seed 时 `exist_ok=False` 会让 ultralytics 新建 `xxx-2` 目录（磁盘上多一份，报告里同 seed 行仍是替换）；`runs/` 已在 gitignore 内，积多了可以直接删。
+
 清洗后的镜像用**硬链接**指向原图，不额外占磁盘（同盘符下 `os.link`）。
 
 ---
