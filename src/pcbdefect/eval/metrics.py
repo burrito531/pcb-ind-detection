@@ -81,6 +81,9 @@ def size_bucket(boxes: np.ndarray) -> np.ndarray:
     `side="right"` makes the edges half-open exactly like SIZE_RANGES, so a box
     whose side is precisely 16 px lands in `small`, not in `tiny`.
     """
+    boxes = np.asarray(boxes, dtype=np.float64)
+    if boxes.size and boxes.reshape(-1, 4).shape[0] * 4 != boxes.size:
+        raise ValueError(f"size_bucket expects (n,4) boxes, got shape {boxes.shape}")
     s = side_px(boxes)
     idx = np.searchsorted(np.array(SIZE_EDGES), s, side="right")
     return idx.astype(np.int64)

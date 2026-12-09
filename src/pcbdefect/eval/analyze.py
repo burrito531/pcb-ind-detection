@@ -151,22 +151,91 @@ def collect(
 # --------------------------------------------------------------------------- #
 # report
 # --------------------------------------------------------------------------- #
+def _above(preds: Sequence[dict], thr: float) -> list[dict]:
+    """Predictions above a confidence threshold, for tables that need one.
+
+    AP wants the low-confidence tail; a confusion matrix or a false-positive
+    breakdown does not. At conf=0.001 this model emits ~2800 boxes on the val
+    split for 638 real defects, and every one of the extras would land in the
+    "background false alarm" cell, drowning the 300 errors worth reading. So
+    the error tables are computed at a stated operating point instead.
+    """
+    out = []
+    for p in preds:
+        conf = np.asarray(p["conf"], dtype=float)
+        keep = conf >= thr
+        out.append(
+            {
+                "boxes": np.asarray(p["boxes"], dtype=float)[keep],
+                "cls": np.asarray(p["cls"], dtype=int)[keep],
+                "conf": conf[keep],
+            }
+        )
+    return out
+
+
 def analyze(
     preds: Sequence[dict],
     gts: Sequence[dict],
     names: Sequence[str] = CLASSES,
     taus: Iterable[float] = (0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
+    error_conf: float = 0.25,
+    min_cls_n: int = 10,
 ) -> dict:
-    """Bundle every table into one JSON-serialisable dict."""
+    """Bundle every table into one JSON-serialisable dict.
+
+    `error_conf` is the operating point for the confusion matrix and the
+    false-positive typology (AP itself still uses every prediction).
+    """
     nc = len(names)
     res = M.evaluate(preds, gts, nc=nc)
-    cm = M.confusion_matrix(preds, gts, nc=nc)
-    typo = M.error_typology(preds, gts)
+    at_thr = _above(preds, error_conf)
+    cm = M.confusion_matrix(at_thr, gts, nc=nc)
+    typo = M.error_typology(at_thr, gts)
     curve = M.image_level_curve(preds, gts, thresholds=taus)
+
+    # Sample counts per bucket: a bucket with 20 boxes cannot carry a
+    # conclusion, and without its own n that is impossible to see. The
+    # "reliable" column repeats the mean over classes holding at least
+    # `min_cls_n` boxes in that bucket -- otherwise a class with 2 boxes and
+    # AP 0 drags the bucket mean by 1/7 and looks like a real effect.
+    gt_cls = np.concatenate([np.asarray(g["cls"], dtype=int) for g in gts]) if gts else np.zeros(0, int)
+    gt_box = np.concatenate([np.asarray(g["boxes"], dtype=float).reshape(-1, 4) for g in gts]) if gts else np.zeros((0, 4))
+    gt_side = M.side_px(gt_box)
 
     buckets = {}
     for label, r in res["by_size"].items():
-        buckets[label] = None if r is None else dict(map50=round(r.map50, 4), map50_95=round(r.map50_95, 4), n_cls=int(len(r.classes)))
+        lo, hi = M.SIZE_RANGES[list(M.SIZE_LABELS).index(label)]
+        n_in = int(((gt_side >= lo) & (gt_side < hi)).sum())
+        entry = dict(
+            map50=None if r is None else round(r.map50, 4),
+            map50_95=None if r is None else round(r.map50_95, 4),
+            map50_reliable=None,
+            n_gt=n_in,
+            n_cls=0 if r is None else int(len(r.classes)),
+            n_cls_reliable=0,
+            min_cls_n=0,
+        )
+        if r is not None and len(r.classes):
+            entry["min_cls_n"] = int(np.min(r.n_pos))
+            keep = np.asarray(r.n_pos) >= min_cls_n
+            entry["n_cls_reliable"] = int(keep.sum())
+            if keep.any():
+                entry["map50_reliable"] = round(float(np.mean(np.asarray(r.ap)[keep, 0])), 4)
+        buckets[label] = entry
+
+    # Class x bucket matrix. In this dataset each defect class occupies a
+    # narrow size range (missing_copper is tiny/medium, scratch is huge), so a
+    # bucket mean mostly re-measures "which classes live here". Only this matrix
+    # can separate "small objects are harder" from "the classes that happen to
+    # be small are harder".
+    cls_bucket: dict[str, dict[str, list[int, float, int]]] = {}
+    for label, r in res["by_size"].items():
+        if r is None or not len(r.classes):
+            continue
+        aps = np.asarray(r.ap)[:, 0]
+        for c, npos, ap in zip(r.classes, r.n_pos, aps):
+            cls_bucket.setdefault(names[int(c)], {})[label] = [int(npos), round(float(ap), 3), int(c)]
 
     return {
         "overall": dict(
@@ -174,9 +243,13 @@ def analyze(
             map50_95=round(res["overall"].map50_95, 4),
             n_pred=res["n_pred"],
             n_gt=res["n_gt"],
+            error_conf=error_conf,
+            n_pred_at_error_conf=int(sum(len(p["cls"]) for p in at_thr)),
         ),
         "per_class": res["per_class"],
         "by_size": buckets,
+        "by_size_by_class": cls_bucket,
+        "by_size_min_cls_n": min_cls_n,
         "confusion": cm.tolist(),
         "typology": {k: v for k, v in typo.items() if k != "pairs"},
         "typology_pairs": [[list(k), v] for k, v in sorted(typo["pairs"].items(), key=lambda kv: -kv[1])],
@@ -233,13 +306,62 @@ def write_report(result: dict, out_path: str | Path, title: str, names: Sequence
         )
     parts += [_md_table(["类别", "GT 数", "AP50", "AP50-95", "P", "R", "F1"], rows), ""]
 
-    parts += ["## 按目标尺寸分桶", "", "桶边界是等效边长 sqrt(w·h)，单位是原图 300×300 的像素。", ""]
+    parts += [
+        "## 按目标尺寸分桶",
+        "",
+        "桶边界是等效边长 sqrt(w·h)，单位是原图 300×300 的像素。"
+        "分桶的 mAP 是对**桶内出现的每个类别**求平均，所以一个只有两三个框的类别拿到 AP 0，"
+        "就能把一个桶的平均值拉低十几个点，看起来像「大目标更难」其实只是样本太少。"
+        f"右两列就是为此设的：`样本≥{result['by_size_min_cls_n']}` 是只对桶内框数达到阈值的类别求平均。",
+        "",
+    ]
     rows = []
+    thr_n = result["by_size_min_cls_n"]
     for label, v in result["by_size"].items():
-        rows.append([label, "—" if v is None else f"{v['map50']:.3f}", "—" if v is None else f"{v['map50_95']:.3f}"])
-    parts += [_md_table(["尺寸桶", "AP50", "AP50-95"], rows), ""]
+        def _f(x):
+            return "—" if x is None else f"{x:.3f}"
 
-    parts += ["## 混淆矩阵（IoU 0.5）", ""]
+        rows.append(
+            [
+                label,
+                v["n_gt"],
+                v["n_cls"],
+                v["min_cls_n"],
+                _f(v["map50"]),
+                v["n_cls_reliable"],
+                _f(v["map50_reliable"]),
+                _f(v["map50_95"]),
+            ]
+        )
+    parts += [
+        _md_table(
+            ["尺寸桶", "GT 数", "有框类别", "最少类别框数", "AP50(全部类别)", f"样本≥{thr_n}", f"AP50(样本≥{thr_n})", "AP50-95(全部类别)"],
+            rows,
+        ),
+        "",
+    ]
+
+    # Cross table: which class is hard, and whether it is hard at every size.
+    rows = []
+    for cls_name, per_b in result["by_size_by_class"].items():
+        cells = []
+        for label in M.SIZE_LABELS:
+            v = per_b.get(label)
+            cells.append("—" if v is None else f"{v[0]} / {v[1]:.2f}")
+        rows.append([cls_name] + cells)
+    if rows:
+        parts += [
+            "### 类别 × 尺寸桶（格子里是「框数 / AP50」）",
+            "",
+            "这张表才是判断「小目标更难」还是「小目标那一类更难」的地方。"
+            "同一个类别在不同桶里的 AP50 变化，才是尺寸效应；行与行之间的差异是类别效应。",
+            "",
+            _md_table(["类别"] + list(M.SIZE_LABELS), rows),
+            "",
+        ]
+
+    thr = o["error_conf"]
+    parts += [f"## 混淆矩阵（IoU 0.5，置信度 ≥ {thr:.2f}）", ""]
     cm = result["confusion"]
     headers = [""] + list(names) + ["漏检"]
     rows = []
@@ -249,7 +371,7 @@ def write_report(result: dict, out_path: str | Path, title: str, names: Sequence
 
     t = result["typology"]
     parts += [
-        "## 误报归因",
+        f"## 误报归因（置信度 ≥ {thr:.2f}）",
         "",
         _md_table(
             ["类型", "数量", "含义"],

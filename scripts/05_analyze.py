@@ -26,17 +26,24 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 DEFAULT_DATA = REPO_ROOT / "data" / "pcb_ind.yaml"
 
 
-def _best_from_csv(run_dir: Path) -> tuple[float, float, int] | None:
-    """Best-epoch (mAP50, mAP50-95, epoch) from the training log, if present."""
+def _best_from_csv(run_dir: Path) -> dict | None:
+    """Best and final epoch metrics from the training log, if present."""
     path = run_dir / "results.csv"
     if not path.exists():
         return None
     rows = list(csv.DictReader(path.open(encoding="utf-8")))
     if not rows:
         return None
-    key = "metrics/mAP50(B)"
-    best = max(rows, key=lambda r: float(r[key]))
-    return float(best[key]), float(best["metrics/mAP50-95(B)"]), int(best["epoch"])
+    k50, k95 = "metrics/mAP50(B)", "metrics/mAP50-95(B)"
+    best = max(rows, key=lambda r: float(r[k50]))
+    last = rows[-1]
+    return dict(
+        best50=float(best[k50]),
+        best50_95=float(best[k95]),
+        best_epoch=int(best["epoch"]),
+        last50=float(last[k50]),
+        last50_95=float(last[k95]),
+    )
 
 
 def main() -> int:
@@ -49,6 +56,7 @@ def main() -> int:
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--device", default="0", help="'0' for GPU, 'cpu' to stay off the GPU during training")
     ap.add_argument("--max-images", type=int, default=None)
+    ap.add_argument("--error-conf", type=float, default=0.25, help="operating point for the confusion/FP tables")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -80,17 +88,19 @@ def main() -> int:
     )
     print(f"images  : {len(paths)}   gt boxes: {sum(len(g['cls']) for g in gts)}")
 
-    result = analyze(preds, gts)
+    result = analyze(preds, gts, error_conf=args.error_conf)
 
     extra = ""
     logged = _best_from_csv(run_dir) if weights.parent.name == "weights" else None
     if logged:
-        map50, map50_95, epoch = logged
         extra = (
-            f"训练日志最佳 epoch {epoch}: mAP50 {map50:.4f} / mAP50-95 {map50_95:.4f}。"
+            f"训练日志：最佳 mAP50 {logged['best50']:.4f}（ep{logged['best_epoch']}）、"
+            f"最佳 mAP50-95 {logged['best50_95']:.4f}，末轮 {logged['last50']:.4f} / {logged['last50_95']:.4f}。"
             f"本报告 {result['overall']['map50']:.4f} / {result['overall']['map50_95']:.4f}。"
-            "差异来自匹配规则：本仓库要求一对一匹配（一个真值只能被一个预测认领），"
-            "ultralytics 允许重复认领，因此这里的数字通常略低。看趋势不看绝对值。"
+            "差异有两个来源：一是匹配规则，本仓库要求一对一匹配（一个真值只能被一个预测认领），"
+            "ultralytics 允许重复认领，所以这里通常略低；二是 best.pt 按 "
+            "fitness=0.1·mAP50+0.9·mAP50-95 选出来的，它未必是 mAP50 最高的那个 epoch。"
+            "看趋势不看绝对值。"
         )
 
     out = Path(args.out) if args.out else REPO_ROOT / "reports" / f"analysis_{run_dir.name}_{args.split}.md"
@@ -103,8 +113,8 @@ def main() -> int:
         print(f"  {r['cls']:>2} {r['ap50']:.3f}  n_gt={r['n_gt']:>4}  R={r['recall']:.3f} P={r['precision']:.3f}")
     print("by size AP50:")
     for label, v in result["by_size"].items():
-        shown = "—" if v is None else f"{v['map50']:.3f}"
-        print(f"  {label:<16} {shown}")
+        shown = "—" if v["map50"] is None else f"{v['map50']:.3f}"
+        print(f"  {label:<16} {shown}   n_gt={v['n_gt']}")
     t = result["typology"]
     print(f"FP typology: background {t['background']} / localization {t['localization']} / class {t['class_confusion']}")
     print(f"\nwrote {out} (+ .json)")
