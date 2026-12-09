@@ -13,10 +13,15 @@ __version__ = "0.1.0"
 
 import os as _os
 
-# On this 6 GB laptop GPU the default caching allocator fragments badly: a
-# 20 MB allocation fails while 4.3 GB is reported free, and the trainer dies
-# with "CUDA error: invalid resource handle" after ultralytics falls back to a
-# CPU task-aligned assigner mid-step. Measured twice before the fix, zero
-# failures after. Must be set before torch initialises CUDA, hence the package
-# __init__ rather than a training script.
-_os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+# 6 GB card plus a Windows desktop that reserves ~1.7 GB. The caching allocator
+# fragmented badly enough that a 20 MB allocation failed while 4.3 GB was
+# reported free, and the step then died with "CUDA error: invalid resource
+# handle" after ultralytics retried the task-aligned assigner on CPU.
+#
+# Caveat worth keeping visible: the first attempt was expandable_segments, and
+# PyTorch on Windows does not support it --
+# "expandable_segments not supported on this platform". The runs that passed
+# afterwards were luck, not a fix. max_split_size_mb works everywhere and caps
+# how aggressively cached blocks get split; that is the mitigation actually in
+# force. If the crash returns, drop batch size before blaming the model.
+_os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")

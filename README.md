@@ -163,7 +163,7 @@ pcb-ind-detection/
 - `scratch` 的标注框偏松（中位 256px，几乎横跨整图），会拉低 mAP@0.5:0.95，但这是标注协议问题不是模型问题。
 - 127 个空标签待人工抽查：如果其中其实是漏标，会直接压低 recall。清单见 `reports/empty_label_review.csv`。
 - 数据只有 2D patch，无深度、无全板上下文，不能直接用于全板搜索场景。
-- **6 GB 显存 + Windows 桌面占用（约 1.7 GB）会导致 PyTorch 显存分配器碎片化**：报错形如 `memory allocation failed ... while trying to allocate 20971520 bytes (free: 4334813184)`，接着 `CUDA error: invalid resource handle`。已由 `pcbdefect/__init__.py` 里的 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 修复（修复前两次崩、修复后零次）。换机器时这段不要删。
+- **6 GB 显存 + Windows 桌面占用（约 1.7 GB）会导致 PyTorch 显存分配器碎片化**：报错形如 `memory allocation failed ... while trying to allocate 20971520 bytes (free: 4334813184)`，接着 `CUDA error: invalid resource handle`（4.3 GB 空闲却分配不出 20 MB）。当前缓解措施是 `pcbdefect/__init__.py` 里的 `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`。**注意：最初用的是 `expandable_segments:True`，而 PyTorch 在 Windows 上并不支持这个选项**（会打印 `expandable_segments not supported on this platform` 但继续跑），当时那两次"修好了"只是运气。若崩溃复现，先降 batch 再怀疑模型。
 - 训练是 data-loader bound 而不是 GPU bound（见上方实测），所以提速要从 `workers` / `cache='ram'` 入手，不是改模型。
 
 ---
