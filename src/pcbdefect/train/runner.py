@@ -247,8 +247,11 @@ def run_experiment(
         row = {"exp": exp, "config": name, "seed": seed, "save_dir": str(save_dir), **metrics}
         rows.append(row)
         print(f"[{exp}] seed={seed} " + " ".join(f"{k}={v:.4f}" for k, v in metrics.items()))
+        # Persist after every seed, not once at the end: an overnight run that
+        # gets killed (user needs the GPU, thermal shutdown, power loss) must
+        # still leave the finished seeds on disk with their spread intact.
+        _write_report(exp, name, [row])
 
-    _write_report(exp, name, rows)
     return rows
 
 
