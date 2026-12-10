@@ -190,6 +190,49 @@ def write_html(scored: list[dict], out: Path, suspect: float) -> None:
     out.write_text(PAGE.format(total=len(scored), sections="\n".join(sections)), encoding="utf-8")
 
 
+def series_report(scored: list[dict], out_md: Path) -> None:
+    """Print the frame-by-frame label sequence of the boards that hold suspects.
+
+    The point: on a continuously captured board region a defect cannot blink in
+    and out between frames. If a burr is annotated on frame N and missing on
+    frame N+1 of the *same region*, one of the two labels is wrong. This table
+    is the evidence, not the model score.
+    """
+    suspects = [s for s in scored if s["conf"] >= 0.12]
+    boards = sorted({str(s["file"]).split("_")[0] for s in suspects})
+    by_stem = {str(s["file"]): float(s["conf"]) for s in scored}
+    labels_root = REPO_ROOT / "data" / "clean" / "labels" / "train"
+    images_root = REPO_ROOT / "data" / "clean" / "images" / "train"
+    lines = ["# 同板标签序列比对（只看有模型反应的板）", ""]
+    for board in boards:
+        lines.append(f"## 板 {board}")
+        lines.append("")
+        lines.append("| 帧 | 标签 | 模型最高置信度 |")
+        lines.append("|---|---|---|")
+        # every frame of the board, labelled or not -- the contradiction is the point
+        for img in sorted(images_root.glob(f"{board}_*.jpg")):
+            stem = img.stem
+            lp = labels_root / f"{stem}.txt"
+            names: list[str] = []
+            if lp.exists():
+                for row in lp.read_text(encoding="utf-8").splitlines():
+                    f = row.split()
+                    if len(f) >= 5:
+                        idx = int(float(f[0]))
+                        names.append(CLASSES[idx] if 0 <= idx < len(CLASSES) else f"?{idx}")
+            conf = by_stem.get(stem)
+            flag = "" if conf is None or conf < 0.12 else f"{conf:.2f}"
+            cells = ", ".join(names) if names else "**（空）**"
+            lines.append(f"| {stem} | {cells} | {flag} |")
+        lines.append("")
+    out_md.write_text("\n".join(lines), encoding="utf-8")
+    try:
+        shown = out_md.resolve().relative_to(REPO_ROOT)
+    except ValueError:
+        shown = out_md
+    print(f"wrote {shown}  ({len(boards)} board(s): {', '.join(boards)})")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default="reports/empty_label_review.csv")
@@ -222,6 +265,7 @@ def main() -> int:
             cls = CLASSES[s["cls"]] if 0 <= s["cls"] < len(CLASSES) else ""
             w.writerow([s["split"], s["file"], f"{s['conf']:.4f}", cls, s["n"], ""])
     write_html(scored, REPO_ROOT / args.out, args.suspect)
+    series_report(scored, REPO_ROOT / "reports" / "label_series.md")
 
     print(f"wrote {csv_path.relative_to(REPO_ROOT)}")
     print(f"wrote {args.out}  (open it in a browser)")
