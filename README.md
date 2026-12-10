@@ -2,6 +2,8 @@
 
 > 一个可以嵌进真实 AOI 产线的小模块：把 AOI 设备报出的可疑 ROI 裁块送进检测模型，判定"真缺陷 / 伪缺陷"并给出类别、位置、置信度。
 > 同时这是一个**可复现的迁移学习实验台**：所有改动都有 3-seed 方差基线和对照实验支撑。
+>
+> 📖 看不懂 E0 / seed / 2σ / mAP@0.5:0.95 / P2 头 / τ 这些词 → 先看 [`docs/GLOSSARY.md`](docs/GLOSSARY.md)（每条都带代码行号）。
 
 ---
 
@@ -144,6 +146,7 @@ pcb-ind-detection/
 │   └── service/              # 推理服务（FastAPI）
 ├── scripts/                  # 可执行入口，编号即执行顺序
 ├── configs/                  # 每个实验一份 yaml
+├── docs/GLOSSARY.md          # 术语表：E0/seed/2σ/P/R/mAP/lr0/P2头/τ… 附代码行号
 ├── reports/                  # 审计报告、实验总表、图表
 └── runs/                     # 训练输出（gitignore）
 ```
