@@ -1,8 +1,7 @@
 extends: base.yaml
 exp: E2-640
 desc: "输入尺度对照：640（上采样 2.13x，无新信息但有更大特征图）"
-model: yolo11n.pt
+model: yolo11s.pt
 train:
-  epochs: 60
   imgsz: 640
   batch: 8

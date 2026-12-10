@@ -1,3 +1,4 @@
 config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
 e0_baseline_s,100.0,E0,0.82121,0.60475,0.77124,0.7905,D:\dsh-work\work\pcb-ind-detection\runs\e0_baseline_s_s0,0
 e0_baseline_s,100.0,E0,0.83393,0.61048,0.78836,0.76802,D:\dsh-work\work\pcb-ind-detection\runs\e0_baseline_s_s1,1
+e0_baseline_s,100.0,E0,0.84073,0.61601,0.81292,0.7722,D:\dsh-work\work\pcb-ind-detection\runs\e0_baseline_s_s2,2

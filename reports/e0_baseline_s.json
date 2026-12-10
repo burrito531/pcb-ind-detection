@@ -2,15 +2,15 @@
   "summary": {
     "exp": "E0",
     "config": "e0_baseline_s",
-    "n_seeds": 2,
-    "mAP50": 0.8275699999999999,
-    "mAP50_std": 0.008994398256692852,
-    "mAP50_95": 0.607615,
-    "mAP50_95_std": 0.004051721856198926,
-    "precision": 0.7798,
-    "precision_std": 0.012105668093913632,
-    "recall": 0.7792600000000001,
-    "recall_std": 0.015895760441073548
+    "n_seeds": 3,
+    "mAP50": 0.8319566666666667,
+    "mAP50_std": 0.009908487943845573,
+    "mAP50_95": 0.6104133333333334,
+    "mAP50_95_std": 0.005630296025373176,
+    "precision": 0.79084,
+    "precision_std": 0.020950379471503584,
+    "recall": 0.7769066666666666,
+    "recall_std": 0.011956259169712439
   },
   "runs": [
     {
@@ -25,14 +25,25 @@
       "seed": "0"
     },
     {
-      "exp": "E0",
       "config": "e0_baseline_s",
-      "seed": "1",
-      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e0_baseline_s_s1",
-      "precision": "0.78836",
-      "recall": "0.76802",
+      "epochs_run": "100.0",
+      "exp": "E0",
       "mAP50": "0.83393",
       "mAP50_95": "0.61048",
+      "precision": "0.78836",
+      "recall": "0.76802",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e0_baseline_s_s1",
+      "seed": "1"
+    },
+    {
+      "exp": "E0",
+      "config": "e0_baseline_s",
+      "seed": "2",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e0_baseline_s_s2",
+      "precision": "0.81292",
+      "recall": "0.7722",
+      "mAP50": "0.84073",
+      "mAP50_95": "0.61601",
       "epochs_run": "100.0"
     }
   ]

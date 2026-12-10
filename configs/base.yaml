@@ -17,13 +17,20 @@ train:
   batch: 8
   workers: 4
   amp: true
-  optimizer: auto
-  lr0: 0.01
+  # ---- optimizer -------------------------------------------------------------
+  # Do NOT put `optimizer: auto` back. With auto, ultralytics ignores `lr0` and
+  # `momentum` and picks its own (for nc=8 it logs AdamW(lr=8.33e-4, momentum=0.9)),
+  # and it would also swallow the per-stage `lr0` overrides that the E1
+  # freeze/unfreeze recipe depends on. E0 ran on exactly the values pinned
+  # below, so this changes nothing about E0 but makes every later experiment
+  # reproducible and makes the two-stage hand-off actually take effect.
+  optimizer: AdamW
+  lr0: 0.000833          # = 0.002*5/(4+nc) for nc=8, i.e. what auto chose for E0
   lrf: 0.01
   cos_lr: true
   warmup_epochs: 3.0
   weight_decay: 0.0005
-  momentum: 0.937
+  momentum: 0.9          # AdamW beta1 (auto chose 0.9, not the 0.937 default)
   box: 7.5
   cls: 0.5
   dfl: 1.5

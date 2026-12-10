@@ -1,8 +1,7 @@
 extends: base.yaml
 exp: E2-960
 desc: "输入尺度对照：960（上采样 3.2x，检验收益是否饱和）"
-model: yolo11n.pt
+model: yolo11s.pt
 train:
-  epochs: 60
   imgsz: 960
   batch: 4

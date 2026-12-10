@@ -1,11 +1,10 @@
 extends: base.yaml
 exp: E1b
-desc: "冻结→解冻两段式（毕设方案的正规版本）：30ep 冻结 + 30ep 全参数小 lr"
-model: yolo11n.pt
+desc: "冻结→解冻两段式（毕设方案的正规版本）：50ep 冻结 + 50ep 全参数小 lr，总计 100ep 与 E0 对齐"
+model: yolo11s.pt
 stages:
-  - epochs: 30
+  - epochs: 50
     freeze: 10
-    lr0: 0.01
-  - epochs: 30
+  - epochs: 50
     freeze: 0
-    lr0: 0.001
+    lr0: 0.0001   # 解冻后小 8.3x，避免破坏预训练特征
