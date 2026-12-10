@@ -29,6 +29,13 @@ train:
   lrf: 0.01
   cos_lr: true
   warmup_epochs: 3.0
+  # E0 跑在 `optimizer: auto` 上，而 ultralytics 在 auto 分支里会把
+  # warmup_bias_lr 强制设为 0.0（ultralytics/engine/trainer.py:1125，原话
+  # "no higher than 0.01 for Adam"）。一旦把 optimizer 显式钉成 AdamW，这个
+  # 覆盖就不再触发，warmup_bias_lr 会回到默认 0.1 —— bias 参数组于是在
+  # warmup 的三个 epoch 里从 0.1 衰减到 lr0，比 E0 高约 80 倍（E2 实测
+  # lr/pg2 在 ep1 = 0.0671）。为了与 E0 严格可比，这里显式写 0.0。
+  warmup_bias_lr: 0.0
   weight_decay: 0.0005
   momentum: 0.9          # AdamW beta1 (auto chose 0.9, not the 0.937 default)
   box: 7.5

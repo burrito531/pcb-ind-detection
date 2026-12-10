@@ -1,0 +1,561 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>空标签抽查 · PCB-IND</title>
+<style>
+  body { font: 14px/1.5 "Microsoft YaHei", system-ui, sans-serif; margin: 24px; background: #fafafa; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .bar { position: sticky; top: 0; z-index: 10; background: #fff; border: 1px solid #ddd; border-radius: 8px;
+          padding: 12px 16px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  textarea { width: 100%; height: 54px; font-family: ui-monospace, monospace; font-size: 12px; }
+  button { font: inherit; padding: 4px 10px; margin-right: 8px; cursor: pointer; }
+  .hint { color: #555; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .card { background: #fff; border: 2px solid #e2e2e2; border-radius: 8px; padding: 8px; cursor: pointer; }
+  .card.flagged { border-color: #d62728; box-shadow: 0 0 0 3px #ffe1e1; }
+  .card img { width: 100%; image-rendering: pixelated; display: block; border-radius: 4px; }
+  .cap { font-size: 11px; color: #666; margin-top: 6px; word-break: break-all; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 11px; color: #fff; }
+  .hi { background: #d62728; } .mid { background: #e2a03f; } .lo { background: #5b8f5b; }
+  .crop { margin-top: 6px; }
+  h2 { font-size: 16px; margin: 26px 0 6px; }
+</style>
+<h1>空标签抽查：127 张「无缺陷」图</h1>
+<div class="bar">
+  <div class="hint">
+    这些图在数据集里<b>没有标注框</b>。请判断：图里<b>真的有缺陷</b>？（有 → 点一下卡片，变红）<br>
+    模型已经先过了一遍，<b>按置信度从高到低排</b>——上面的更可能是漏标，下面的基本可以放心往下滚。<br>
+    看完把下面框里的文件名发给我（没标就写「全部正常」）。
+  </div>
+  <div style="margin:8px 0"><b>已标记 <span id="n">0</span> / 127</b>
+    <button onclick="copyList()">复制标记列表</button>
+    <button onclick="clearAll()">清空</button>
+  </div>
+  <textarea id="list" placeholder="点了卡片，文件名会出现在这里"></textarea>
+</div>
+<h2>① 模型认为有缺陷（置信度 ≥ 0.30）——先看这些（3 张）</h2><div class='grid'><div class="card" data-file="5802_t_100">
+  <img src="../data/clean/images/train/5802_t_100.jpg" alt="5802_t_100" loading="lazy">
+  <div class="cap">1. 5802_t_100<br>
+    <span class="tag hi">模型报 copper_burr 0.83</span><div class="crop"><img src="reports\empty_review_crops\train_5802_t_100.jpg" alt="crop"></div></div>
+</div><div class="card" data-file="5802_t_097">
+  <img src="../data/clean/images/train/5802_t_097.jpg" alt="5802_t_097" loading="lazy">
+  <div class="cap">2. 5802_t_097<br>
+    <span class="tag hi">模型报 copper_burr 0.66</span><div class="crop"><img src="reports\empty_review_crops\train_5802_t_097.jpg" alt="crop"></div></div>
+</div><div class="card" data-file="5802_t_079">
+  <img src="../data/clean/images/train/5802_t_079.jpg" alt="5802_t_079" loading="lazy">
+  <div class="cap">3. 5802_t_079<br>
+    <span class="tag hi">模型报 copper_burr 0.36</span><div class="crop"><img src="reports\empty_review_crops\train_5802_t_079.jpg" alt="crop"></div></div>
+</div></div>
+<h2>② 模型不太确定（0.12 ~ 0.30）（3 张）</h2><div class='grid'><div class="card" data-file="5802_t_054">
+  <img src="../data/clean/images/train/5802_t_054.jpg" alt="5802_t_054" loading="lazy">
+  <div class="cap">4. 5802_t_054<br>
+    <span class="tag mid">模型报 copper_burr 0.28</span><div class="crop"><img src="reports\empty_review_crops\train_5802_t_054.jpg" alt="crop"></div></div>
+</div><div class="card" data-file="5802_t_080">
+  <img src="../data/clean/images/train/5802_t_080.jpg" alt="5802_t_080" loading="lazy">
+  <div class="cap">5. 5802_t_080<br>
+    <span class="tag mid">模型报 copper_burr 0.18</span><div class="crop"><img src="reports\empty_review_crops\train_5802_t_080.jpg" alt="crop"></div></div>
+</div><div class="card" data-file="5802_t_072">
+  <img src="../data/clean/images/train/5802_t_072.jpg" alt="5802_t_072" loading="lazy">
+  <div class="cap">6. 5802_t_072<br>
+    <span class="tag mid">模型报 copper_burr 0.16</span><div class="crop"><img src="reports\empty_review_crops\train_5802_t_072.jpg" alt="crop"></div></div>
+</div></div>
+<h2>③ 模型也认为没有缺陷（121 张）</h2><div class='grid'><div class="card" data-file="5830_b_039">
+  <img src="../data/clean/images/train/5830_b_039.jpg" alt="5830_b_039" loading="lazy">
+  <div class="cap">7. 5830_b_039<br>
+    <span class="tag lo">模型报 mouse_bite 0.11</span></div>
+</div><div class="card" data-file="5802_t_101">
+  <img src="../data/clean/images/train/5802_t_101.jpg" alt="5802_t_101" loading="lazy">
+  <div class="cap">8. 5802_t_101<br>
+    <span class="tag lo">模型报 copper_burr 0.10</span></div>
+</div><div class="card" data-file="5813_b_006">
+  <img src="../data/clean/images/train/5813_b_006.jpg" alt="5813_b_006" loading="lazy">
+  <div class="cap">9. 5813_b_006<br>
+    <span class="tag lo">模型报 mouse_bite 0.09</span></div>
+</div><div class="card" data-file="6090_b_006">
+  <img src="../data/clean/images/train/6090_b_006.jpg" alt="6090_b_006" loading="lazy">
+  <div class="cap">10. 6090_b_006<br>
+    <span class="tag lo">模型报 scratch 0.06</span></div>
+</div><div class="card" data-file="5802_b_058">
+  <img src="../data/clean/images/train/5802_b_058.jpg" alt="5802_b_058" loading="lazy">
+  <div class="cap">11. 5802_b_058<br>
+    <span class="tag lo">模型报 mouse_bite 0.05</span></div>
+</div><div class="card" data-file="5771_b_016">
+  <img src="../data/clean/images/train/5771_b_016.jpg" alt="5771_b_016" loading="lazy">
+  <div class="cap">12. 5771_b_016<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5771_b_069">
+  <img src="../data/clean/images/train/5771_b_069.jpg" alt="5771_b_069" loading="lazy">
+  <div class="cap">13. 5771_b_069<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5771_b_070">
+  <img src="../data/clean/images/train/5771_b_070.jpg" alt="5771_b_070" loading="lazy">
+  <div class="cap">14. 5771_b_070<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5771_b_071">
+  <img src="../data/clean/images/train/5771_b_071.jpg" alt="5771_b_071" loading="lazy">
+  <div class="cap">15. 5771_b_071<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5800_b_016">
+  <img src="../data/clean/images/train/5800_b_016.jpg" alt="5800_b_016" loading="lazy">
+  <div class="cap">16. 5800_b_016<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5800_b_030">
+  <img src="../data/clean/images/train/5800_b_030.jpg" alt="5800_b_030" loading="lazy">
+  <div class="cap">17. 5800_b_030<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5800_b_033">
+  <img src="../data/clean/images/train/5800_b_033.jpg" alt="5800_b_033" loading="lazy">
+  <div class="cap">18. 5800_b_033<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5801_b_055">
+  <img src="../data/clean/images/train/5801_b_055.jpg" alt="5801_b_055" loading="lazy">
+  <div class="cap">19. 5801_b_055<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_b_012">
+  <img src="../data/clean/images/train/5802_b_012.jpg" alt="5802_b_012" loading="lazy">
+  <div class="cap">20. 5802_b_012<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_b_014">
+  <img src="../data/clean/images/train/5802_b_014.jpg" alt="5802_b_014" loading="lazy">
+  <div class="cap">21. 5802_b_014<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_b_016">
+  <img src="../data/clean/images/train/5802_b_016.jpg" alt="5802_b_016" loading="lazy">
+  <div class="cap">22. 5802_b_016<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_b_044">
+  <img src="../data/clean/images/train/5802_b_044.jpg" alt="5802_b_044" loading="lazy">
+  <div class="cap">23. 5802_b_044<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_b_074">
+  <img src="../data/clean/images/train/5802_b_074.jpg" alt="5802_b_074" loading="lazy">
+  <div class="cap">24. 5802_b_074<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_073">
+  <img src="../data/clean/images/train/5802_t_073.jpg" alt="5802_t_073" loading="lazy">
+  <div class="cap">25. 5802_t_073<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_075">
+  <img src="../data/clean/images/train/5802_t_075.jpg" alt="5802_t_075" loading="lazy">
+  <div class="cap">26. 5802_t_075<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_125">
+  <img src="../data/clean/images/train/5802_t_125.jpg" alt="5802_t_125" loading="lazy">
+  <div class="cap">27. 5802_t_125<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_129">
+  <img src="../data/clean/images/train/5802_t_129.jpg" alt="5802_t_129" loading="lazy">
+  <div class="cap">28. 5802_t_129<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_130">
+  <img src="../data/clean/images/train/5802_t_130.jpg" alt="5802_t_130" loading="lazy">
+  <div class="cap">29. 5802_t_130<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_164">
+  <img src="../data/clean/images/train/5802_t_164.jpg" alt="5802_t_164" loading="lazy">
+  <div class="cap">30. 5802_t_164<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_215">
+  <img src="../data/clean/images/train/5802_t_215.jpg" alt="5802_t_215" loading="lazy">
+  <div class="cap">31. 5802_t_215<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_224">
+  <img src="../data/clean/images/train/5802_t_224.jpg" alt="5802_t_224" loading="lazy">
+  <div class="cap">32. 5802_t_224<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_265">
+  <img src="../data/clean/images/train/5802_t_265.jpg" alt="5802_t_265" loading="lazy">
+  <div class="cap">33. 5802_t_265<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_266">
+  <img src="../data/clean/images/train/5802_t_266.jpg" alt="5802_t_266" loading="lazy">
+  <div class="cap">34. 5802_t_266<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5802_t_267">
+  <img src="../data/clean/images/train/5802_t_267.jpg" alt="5802_t_267" loading="lazy">
+  <div class="cap">35. 5802_t_267<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_b_004">
+  <img src="../data/clean/images/train/5803_b_004.jpg" alt="5803_b_004" loading="lazy">
+  <div class="cap">36. 5803_b_004<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_b_012">
+  <img src="../data/clean/images/train/5803_b_012.jpg" alt="5803_b_012" loading="lazy">
+  <div class="cap">37. 5803_b_012<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_b_014">
+  <img src="../data/clean/images/train/5803_b_014.jpg" alt="5803_b_014" loading="lazy">
+  <div class="cap">38. 5803_b_014<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_b_015">
+  <img src="../data/clean/images/train/5803_b_015.jpg" alt="5803_b_015" loading="lazy">
+  <div class="cap">39. 5803_b_015<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_b_016">
+  <img src="../data/clean/images/train/5803_b_016.jpg" alt="5803_b_016" loading="lazy">
+  <div class="cap">40. 5803_b_016<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_b_017">
+  <img src="../data/clean/images/train/5803_b_017.jpg" alt="5803_b_017" loading="lazy">
+  <div class="cap">41. 5803_b_017<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_t_002">
+  <img src="../data/clean/images/train/5803_t_002.jpg" alt="5803_t_002" loading="lazy">
+  <div class="cap">42. 5803_t_002<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5803_t_007">
+  <img src="../data/clean/images/train/5803_t_007.jpg" alt="5803_t_007" loading="lazy">
+  <div class="cap">43. 5803_t_007<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5805_t_005">
+  <img src="../data/clean/images/train/5805_t_005.jpg" alt="5805_t_005" loading="lazy">
+  <div class="cap">44. 5805_t_005<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5806_b_015">
+  <img src="../data/clean/images/train/5806_b_015.jpg" alt="5806_b_015" loading="lazy">
+  <div class="cap">45. 5806_b_015<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5806_b_018">
+  <img src="../data/clean/images/train/5806_b_018.jpg" alt="5806_b_018" loading="lazy">
+  <div class="cap">46. 5806_b_018<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5806_b_021">
+  <img src="../data/clean/images/train/5806_b_021.jpg" alt="5806_b_021" loading="lazy">
+  <div class="cap">47. 5806_b_021<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5807_b_033">
+  <img src="../data/clean/images/train/5807_b_033.jpg" alt="5807_b_033" loading="lazy">
+  <div class="cap">48. 5807_b_033<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5807_t_042">
+  <img src="../data/clean/images/train/5807_t_042.jpg" alt="5807_t_042" loading="lazy">
+  <div class="cap">49. 5807_t_042<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5807_t_043">
+  <img src="../data/clean/images/train/5807_t_043.jpg" alt="5807_t_043" loading="lazy">
+  <div class="cap">50. 5807_t_043<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5808_b_006">
+  <img src="../data/clean/images/train/5808_b_006.jpg" alt="5808_b_006" loading="lazy">
+  <div class="cap">51. 5808_b_006<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5808_b_007">
+  <img src="../data/clean/images/train/5808_b_007.jpg" alt="5808_b_007" loading="lazy">
+  <div class="cap">52. 5808_b_007<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5808_b_011">
+  <img src="../data/clean/images/train/5808_b_011.jpg" alt="5808_b_011" loading="lazy">
+  <div class="cap">53. 5808_b_011<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5808_t_056">
+  <img src="../data/clean/images/train/5808_t_056.jpg" alt="5808_t_056" loading="lazy">
+  <div class="cap">54. 5808_t_056<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5809_t_041">
+  <img src="../data/clean/images/train/5809_t_041.jpg" alt="5809_t_041" loading="lazy">
+  <div class="cap">55. 5809_t_041<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5809_t_046">
+  <img src="../data/clean/images/train/5809_t_046.jpg" alt="5809_t_046" loading="lazy">
+  <div class="cap">56. 5809_t_046<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5809_t_050">
+  <img src="../data/clean/images/train/5809_t_050.jpg" alt="5809_t_050" loading="lazy">
+  <div class="cap">57. 5809_t_050<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5809_t_055">
+  <img src="../data/clean/images/train/5809_t_055.jpg" alt="5809_t_055" loading="lazy">
+  <div class="cap">58. 5809_t_055<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5809_t_056">
+  <img src="../data/clean/images/train/5809_t_056.jpg" alt="5809_t_056" loading="lazy">
+  <div class="cap">59. 5809_t_056<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5810_b_004">
+  <img src="../data/clean/images/train/5810_b_004.jpg" alt="5810_b_004" loading="lazy">
+  <div class="cap">60. 5810_b_004<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5810_b_005">
+  <img src="../data/clean/images/train/5810_b_005.jpg" alt="5810_b_005" loading="lazy">
+  <div class="cap">61. 5810_b_005<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5810_b_006">
+  <img src="../data/clean/images/train/5810_b_006.jpg" alt="5810_b_006" loading="lazy">
+  <div class="cap">62. 5810_b_006<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5810_b_007">
+  <img src="../data/clean/images/train/5810_b_007.jpg" alt="5810_b_007" loading="lazy">
+  <div class="cap">63. 5810_b_007<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5811_b_003">
+  <img src="../data/clean/images/train/5811_b_003.jpg" alt="5811_b_003" loading="lazy">
+  <div class="cap">64. 5811_b_003<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5811_b_004">
+  <img src="../data/clean/images/train/5811_b_004.jpg" alt="5811_b_004" loading="lazy">
+  <div class="cap">65. 5811_b_004<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5811_b_006">
+  <img src="../data/clean/images/train/5811_b_006.jpg" alt="5811_b_006" loading="lazy">
+  <div class="cap">66. 5811_b_006<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5811_b_026">
+  <img src="../data/clean/images/train/5811_b_026.jpg" alt="5811_b_026" loading="lazy">
+  <div class="cap">67. 5811_b_026<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5811_b_029">
+  <img src="../data/clean/images/train/5811_b_029.jpg" alt="5811_b_029" loading="lazy">
+  <div class="cap">68. 5811_b_029<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_b_017">
+  <img src="../data/clean/images/train/5812_b_017.jpg" alt="5812_b_017" loading="lazy">
+  <div class="cap">69. 5812_b_017<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_b_019">
+  <img src="../data/clean/images/train/5812_b_019.jpg" alt="5812_b_019" loading="lazy">
+  <div class="cap">70. 5812_b_019<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_b_020">
+  <img src="../data/clean/images/train/5812_b_020.jpg" alt="5812_b_020" loading="lazy">
+  <div class="cap">71. 5812_b_020<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_b_021">
+  <img src="../data/clean/images/train/5812_b_021.jpg" alt="5812_b_021" loading="lazy">
+  <div class="cap">72. 5812_b_021<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_t_001">
+  <img src="../data/clean/images/train/5812_t_001.jpg" alt="5812_t_001" loading="lazy">
+  <div class="cap">73. 5812_t_001<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_t_002">
+  <img src="../data/clean/images/train/5812_t_002.jpg" alt="5812_t_002" loading="lazy">
+  <div class="cap">74. 5812_t_002<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_t_003">
+  <img src="../data/clean/images/train/5812_t_003.jpg" alt="5812_t_003" loading="lazy">
+  <div class="cap">75. 5812_t_003<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5812_t_004">
+  <img src="../data/clean/images/train/5812_t_004.jpg" alt="5812_t_004" loading="lazy">
+  <div class="cap">76. 5812_t_004<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5813_b_007">
+  <img src="../data/clean/images/train/5813_b_007.jpg" alt="5813_b_007" loading="lazy">
+  <div class="cap">77. 5813_b_007<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5813_b_008">
+  <img src="../data/clean/images/train/5813_b_008.jpg" alt="5813_b_008" loading="lazy">
+  <div class="cap">78. 5813_b_008<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5813_b_013">
+  <img src="../data/clean/images/train/5813_b_013.jpg" alt="5813_b_013" loading="lazy">
+  <div class="cap">79. 5813_b_013<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5813_b_014">
+  <img src="../data/clean/images/train/5813_b_014.jpg" alt="5813_b_014" loading="lazy">
+  <div class="cap">80. 5813_b_014<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_008">
+  <img src="../data/clean/images/train/5814_b_008.jpg" alt="5814_b_008" loading="lazy">
+  <div class="cap">81. 5814_b_008<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_009">
+  <img src="../data/clean/images/train/5814_b_009.jpg" alt="5814_b_009" loading="lazy">
+  <div class="cap">82. 5814_b_009<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_010">
+  <img src="../data/clean/images/train/5814_b_010.jpg" alt="5814_b_010" loading="lazy">
+  <div class="cap">83. 5814_b_010<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_011">
+  <img src="../data/clean/images/train/5814_b_011.jpg" alt="5814_b_011" loading="lazy">
+  <div class="cap">84. 5814_b_011<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_013">
+  <img src="../data/clean/images/train/5814_b_013.jpg" alt="5814_b_013" loading="lazy">
+  <div class="cap">85. 5814_b_013<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_014">
+  <img src="../data/clean/images/train/5814_b_014.jpg" alt="5814_b_014" loading="lazy">
+  <div class="cap">86. 5814_b_014<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_018">
+  <img src="../data/clean/images/train/5814_b_018.jpg" alt="5814_b_018" loading="lazy">
+  <div class="cap">87. 5814_b_018<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_024">
+  <img src="../data/clean/images/train/5814_b_024.jpg" alt="5814_b_024" loading="lazy">
+  <div class="cap">88. 5814_b_024<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_025">
+  <img src="../data/clean/images/train/5814_b_025.jpg" alt="5814_b_025" loading="lazy">
+  <div class="cap">89. 5814_b_025<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_b_036">
+  <img src="../data/clean/images/train/5814_b_036.jpg" alt="5814_b_036" loading="lazy">
+  <div class="cap">90. 5814_b_036<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_t_014">
+  <img src="../data/clean/images/train/5814_t_014.jpg" alt="5814_t_014" loading="lazy">
+  <div class="cap">91. 5814_t_014<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_t_015">
+  <img src="../data/clean/images/train/5814_t_015.jpg" alt="5814_t_015" loading="lazy">
+  <div class="cap">92. 5814_t_015<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_t_016">
+  <img src="../data/clean/images/train/5814_t_016.jpg" alt="5814_t_016" loading="lazy">
+  <div class="cap">93. 5814_t_016<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5814_t_018">
+  <img src="../data/clean/images/train/5814_t_018.jpg" alt="5814_t_018" loading="lazy">
+  <div class="cap">94. 5814_t_018<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5818_b_039">
+  <img src="../data/clean/images/train/5818_b_039.jpg" alt="5818_b_039" loading="lazy">
+  <div class="cap">95. 5818_b_039<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5818_b_041">
+  <img src="../data/clean/images/train/5818_b_041.jpg" alt="5818_b_041" loading="lazy">
+  <div class="cap">96. 5818_b_041<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5822_b_001">
+  <img src="../data/clean/images/train/5822_b_001.jpg" alt="5822_b_001" loading="lazy">
+  <div class="cap">97. 5822_b_001<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_021">
+  <img src="../data/clean/images/train/5830_b_021.jpg" alt="5830_b_021" loading="lazy">
+  <div class="cap">98. 5830_b_021<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_023">
+  <img src="../data/clean/images/train/5830_b_023.jpg" alt="5830_b_023" loading="lazy">
+  <div class="cap">99. 5830_b_023<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_029">
+  <img src="../data/clean/images/train/5830_b_029.jpg" alt="5830_b_029" loading="lazy">
+  <div class="cap">100. 5830_b_029<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_030">
+  <img src="../data/clean/images/train/5830_b_030.jpg" alt="5830_b_030" loading="lazy">
+  <div class="cap">101. 5830_b_030<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_042">
+  <img src="../data/clean/images/train/5830_b_042.jpg" alt="5830_b_042" loading="lazy">
+  <div class="cap">102. 5830_b_042<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_043">
+  <img src="../data/clean/images/train/5830_b_043.jpg" alt="5830_b_043" loading="lazy">
+  <div class="cap">103. 5830_b_043<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_045">
+  <img src="../data/clean/images/train/5830_b_045.jpg" alt="5830_b_045" loading="lazy">
+  <div class="cap">104. 5830_b_045<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_047">
+  <img src="../data/clean/images/train/5830_b_047.jpg" alt="5830_b_047" loading="lazy">
+  <div class="cap">105. 5830_b_047<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_b_048">
+  <img src="../data/clean/images/train/5830_b_048.jpg" alt="5830_b_048" loading="lazy">
+  <div class="cap">106. 5830_b_048<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_t_052">
+  <img src="../data/clean/images/train/5830_t_052.jpg" alt="5830_t_052" loading="lazy">
+  <div class="cap">107. 5830_t_052<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5830_t_053">
+  <img src="../data/clean/images/train/5830_t_053.jpg" alt="5830_t_053" loading="lazy">
+  <div class="cap">108. 5830_t_053<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5897_t_016">
+  <img src="../data/clean/images/train/5897_t_016.jpg" alt="5897_t_016" loading="lazy">
+  <div class="cap">109. 5897_t_016<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5909_t_001">
+  <img src="../data/clean/images/train/5909_t_001.jpg" alt="5909_t_001" loading="lazy">
+  <div class="cap">110. 5909_t_001<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5996_b_032">
+  <img src="../data/clean/images/train/5996_b_032.jpg" alt="5996_b_032" loading="lazy">
+  <div class="cap">111. 5996_b_032<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="6089_t_019">
+  <img src="../data/clean/images/train/6089_t_019.jpg" alt="6089_t_019" loading="lazy">
+  <div class="cap">112. 6089_t_019<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="6089_t_027">
+  <img src="../data/clean/images/train/6089_t_027.jpg" alt="6089_t_027" loading="lazy">
+  <div class="cap">113. 6089_t_027<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="6090_b_007">
+  <img src="../data/clean/images/train/6090_b_007.jpg" alt="6090_b_007" loading="lazy">
+  <div class="cap">114. 6090_b_007<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="6091_t_005">
+  <img src="../data/clean/images/train/6091_t_005.jpg" alt="6091_t_005" loading="lazy">
+  <div class="cap">115. 6091_t_005<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5805_b_005">
+  <img src="../data/clean/images/val/5805_b_005.jpg" alt="5805_b_005" loading="lazy">
+  <div class="cap">116. 5805_b_005<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5805_b_006">
+  <img src="../data/clean/images/val/5805_b_006.jpg" alt="5805_b_006" loading="lazy">
+  <div class="cap">117. 5805_b_006<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5902_b_038">
+  <img src="../data/clean/images/val/5902_b_038.jpg" alt="5902_b_038" loading="lazy">
+  <div class="cap">118. 5902_b_038<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5810_t_002">
+  <img src="../data/clean/images/test/5810_t_002.jpg" alt="5810_t_002" loading="lazy">
+  <div class="cap">119. 5810_t_002<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5810_t_005">
+  <img src="../data/clean/images/test/5810_t_005.jpg" alt="5810_t_005" loading="lazy">
+  <div class="cap">120. 5810_t_005<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_025">
+  <img src="../data/clean/images/test/5831_b_025.jpg" alt="5831_b_025" loading="lazy">
+  <div class="cap">121. 5831_b_025<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_026">
+  <img src="../data/clean/images/test/5831_b_026.jpg" alt="5831_b_026" loading="lazy">
+  <div class="cap">122. 5831_b_026<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_027">
+  <img src="../data/clean/images/test/5831_b_027.jpg" alt="5831_b_027" loading="lazy">
+  <div class="cap">123. 5831_b_027<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_028">
+  <img src="../data/clean/images/test/5831_b_028.jpg" alt="5831_b_028" loading="lazy">
+  <div class="cap">124. 5831_b_028<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_029">
+  <img src="../data/clean/images/test/5831_b_029.jpg" alt="5831_b_029" loading="lazy">
+  <div class="cap">125. 5831_b_029<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_030">
+  <img src="../data/clean/images/test/5831_b_030.jpg" alt="5831_b_030" loading="lazy">
+  <div class="cap">126. 5831_b_030<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div><div class="card" data-file="5831_b_031">
+  <img src="../data/clean/images/test/5831_b_031.jpg" alt="5831_b_031" loading="lazy">
+  <div class="cap">127. 5831_b_031<br>
+    <span class="tag lo">模型也是空的</span></div>
+</div></div>
+<script>
+function sync() {
+  const on = [...document.querySelectorAll('.card.flagged')].map(e => e.dataset.file);
+  document.getElementById('list').value = on.join('\n');
+  document.getElementById('n').textContent = on.length;
+}
+document.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => {
+  c.classList.toggle('flagged'); sync();
+}));
+function copyList() {
+  const t = document.getElementById('list');
+  t.select();
+  try { document.execCommand('copy'); alert('已复制'); } catch (e) { alert('请手动选中文本框内容复制'); }
+}
+function clearAll() { document.querySelectorAll('.card.flagged').forEach(e => e.classList.remove('flagged')); sync(); }
+</script>
