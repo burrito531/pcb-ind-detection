@@ -1,0 +1,2 @@
+config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
+e2_scale_960,100.0,E2-960,0.79812,0.55165,0.78727,0.73609,D:\dsh-work\work\pcb-ind-detection\runs\e2_scale_960_s0,0
