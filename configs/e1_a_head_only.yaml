@@ -1,6 +1,6 @@
 extends: base.yaml
 exp: E1a
-desc: "只训检测头：冻结 backbone 前 10 层"
+desc: "冻结 backbone 前 10 层（trunk 全部），只训 neck + head；注：ultralytics 另会永久冻结 .dfl"
 model: yolo11s.pt
 train:
   epochs: 100
