@@ -1,0 +1,2 @@
+config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
+e1_a_head_only,96.0,E1a,0.75406,0.51227,0.75593,0.72467,D:\dsh-work\work\pcb-ind-detection\runs\e1_a_head_only_s0,0

@@ -1,0 +1,28 @@
+{
+  "summary": {
+    "exp": "E1a",
+    "config": "e1_a_head_only",
+    "n_seeds": 1,
+    "mAP50": 0.75406,
+    "mAP50_std": 0.0,
+    "mAP50_95": 0.51227,
+    "mAP50_95_std": 0.0,
+    "precision": 0.75593,
+    "precision_std": 0.0,
+    "recall": 0.72467,
+    "recall_std": 0.0
+  },
+  "runs": [
+    {
+      "exp": "E1a",
+      "config": "e1_a_head_only",
+      "seed": "0",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e1_a_head_only_s0",
+      "precision": "0.75593",
+      "recall": "0.72467",
+      "mAP50": "0.75406",
+      "mAP50_95": "0.51227",
+      "epochs_run": "96.0"
+    }
+  ]
+}
