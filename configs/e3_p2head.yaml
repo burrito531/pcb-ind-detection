@@ -1,7 +1,7 @@
 extends: base.yaml
 exp: E3
 desc: "P2 检测头：stride-4 分支，targets the 43.8% of boxes below 32px"
-model: models/yolo11-p2.yaml
+model: models/yolo11s-p2.yaml   # 文件名必须带 s！ultralytics 从文件名推断 scale，缺省会静默按 n 构建
 train:
   epochs: 100
   batch: 4    # P2 feature map is 160x160 at 640 -> batch drops from 8 to 4

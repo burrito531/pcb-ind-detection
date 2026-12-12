@@ -626,6 +626,44 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 
 ---
 
+## 2026-12-12（周六）09:30–10:30 · 不占卡的白天：预注册 E3/E4 + 揪出"静默换档位"的坑
+
+### 做了什么
+
+1. **把 E3 的预注册写死**（`reports/technical_report.md` §5.3）——必须跑之前写，否则就是事后编故事。
+2. **给 E4 写了方案与预注册**（§5.4）：两个 arm（过采样到 3:1、类别加权 BCE），并明确前置任务是给分类别 AP 加 bootstrap CI（`open` 在 val 只有 17 个框，单 seed 下 +0.05 无意义）。
+3. **发现 E3 会跑错模型档位**：`configs/e3_p2head.yaml` 原本指向 `models/yolo11-p2.yaml`。ultralytics 用 `guess_model_scale()` 从**文件名**推断 scale，这个文件名没有 scale 字母 → 静默按 **n 档**构建（2,707,872 参数 / 11.01 GFLOPs）。那跑出来的其实是"YOLO11**n**+P2 vs YOLO11**s** 基线"，结论全废。已改名为 `models/yolo11s-p2.yaml`（9,498,160 / 27.96）并改 config 指向；新增 `scripts/13_check_model.py` 对所有 config 打印实际构建的 scale/params/GFLOPs，文件名无 scale 字母直接告警返回非 0。
+4. 顺手修正报告/README 里 P2 的**代价数字口径**：之前一直写 "+65% GFLOPs"，那是 **n 档**的数；E3 实跑的是 **s 档**，代价是 +0.42% 参数 / +28.0% 算力。两个数都留着，但标注清楚档位。
+5. 写 `docs/RESUME.md`（简历三条 + 备用两条 + 措辞红线 + 12 个面试问答 + 一分钟自述），全部填本仓库实测数字。
+6. README 实验进度表改成真实状态（E0/E1/E2 ✅、E3/E4 预注册已写待跑）。
+
+### 实测数字
+
+| 档位 | params | GFLOPs@640 | stride | batch |
+|---|---|---|---|---|
+| yolo11s（基线） | 9,458,752 | 21.84 | [8,16,32] | 8 |
+| **yolo11s + P2（E3 实跑）** | **9,498,160（+39,408，+0.42%）** | **27.96（+28.0%）** | [4,8,16,32] | **4** |
+| yolo11n（对照） | 2,624,080 | 6.67 | [8,16,32] | 16 |
+| yolo11n + P2 | 2,707,872（+3.2%） | 11.01（+65%） | [4,8,16,32] | 8 |
+
+### 产出
+
+- `reports/technical_report.md` §5.3（E3 预注册）、§5.4（E4 方案 + 预注册）、§4.4 与 §5 的口径修正。
+- `scripts/13_check_model.py`（新）、`models/yolo11s-p2.yaml`（新）、`configs/e3_p2head.yaml`（改）。
+- `docs/RESUME.md`（新）、`README.md`（进度表 + 两个文档入口）。
+
+### 和计划的偏差
+
+**"+65% 算力"这个数字没错，但它是 n 档的，我把它当 s 档的代价写进了 README 和报告。** 又是一个"数字对、前提错"的例子（上一次是 `warmup_bias_lr`）。共同点：框架有**隐式默认值**（档位从文件名推断、auto 优化器覆盖 lr0），而隐式默认值不会报错，只会让数字变得解释不了。已把这条写进 §5.3 和 RESUME 的"工程细节"，因为它本身就是面试素材。
+
+### 遗留
+
+- ⬜ E3 晚上跑（命令：`python scripts/run.py e3_p2head --seeds 0`，预计 190~260 s/epoch × 100 → 5.3~7.2 h；**跑前先 `python scripts/13_check_model.py e3_p2head`**）
+- ⬜ E4 的前置：`src/pcbdefect/eval/metrics.py` 加 per-class bootstrap CI
+- ⬜ E6 部署分段计时 / Gradio demo / 技术报告 §7 局限补 E1 结论
+
+---
+
 ## 模板（下次照抄）
 
 ```
