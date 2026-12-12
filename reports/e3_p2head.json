@@ -1,0 +1,28 @@
+{
+  "summary": {
+    "exp": "E3",
+    "config": "e3_p2head",
+    "n_seeds": 1,
+    "mAP50": 0.77917,
+    "mAP50_std": 0.0,
+    "mAP50_95": 0.55718,
+    "mAP50_95_std": 0.0,
+    "precision": 0.72026,
+    "precision_std": 0.0,
+    "recall": 0.72475,
+    "recall_std": 0.0
+  },
+  "runs": [
+    {
+      "exp": "E3",
+      "config": "e3_p2head",
+      "seed": "0",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e3_p2head_s0",
+      "precision": "0.72026",
+      "recall": "0.72475",
+      "mAP50": "0.77917",
+      "mAP50_95": "0.55718",
+      "epochs_run": "100.0"
+    }
+  ]
+}

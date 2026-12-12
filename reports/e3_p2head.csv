@@ -1,0 +1,2 @@
+config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
+e3_p2head,100.0,E3,0.77917,0.55718,0.72026,0.72475,D:\dsh-work\work\pcb-ind-detection\runs\e3_p2head_s0,0

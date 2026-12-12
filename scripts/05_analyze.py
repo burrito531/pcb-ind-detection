@@ -65,6 +65,10 @@ def main() -> int:
         run_dir = weights.parent.parent
     elif args.run:
         run_dir = Path(args.run)
+        # 允许只写实验名（e0_baseline_s_s0），不必带 runs/ 前缀，
+        # 也可传绝对路径；找不到时报错而不是静默用相对路径继续。
+        if not run_dir.is_absolute() and not run_dir.exists() and (REPO_ROOT / "runs" / run_dir).exists():
+            run_dir = REPO_ROOT / "runs" / run_dir
         candidates = [run_dir / "weights" / "best.pt", run_dir / "weights" / "last.pt"]
         weights = next((c for c in candidates if c.exists()), None)
         if weights is None:
