@@ -3,13 +3,13 @@
     "exp": "E1b",
     "config": "e1_b_freeze_unfreeze",
     "n_seeds": 1,
-    "mAP50": 0.0206,
+    "mAP50": 0.80009,
     "mAP50_std": 0.0,
-    "mAP50_95": 0.0068,
+    "mAP50_95": 0.56661,
     "mAP50_95_std": 0.0,
-    "precision": 0.54043,
+    "precision": 0.82805,
     "precision_std": 0.0,
-    "recall": 0.03779,
+    "recall": 0.7484,
     "recall_std": 0.0
   },
   "runs": [
@@ -18,11 +18,11 @@
       "config": "e1_b_freeze_unfreeze",
       "seed": "0",
       "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e1_b_freeze_unfreeze_s0_stage2",
-      "precision": "0.54043",
-      "recall": "0.03779",
-      "mAP50": "0.0206",
-      "mAP50_95": "0.0068",
-      "epochs_run": "2.0"
+      "precision": "0.82805",
+      "recall": "0.7484",
+      "mAP50": "0.80009",
+      "mAP50_95": "0.56661",
+      "epochs_run": "50.0"
     }
   ]
 }
