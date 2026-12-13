@@ -1,0 +1,16 @@
+{
+  "weights": "runs\\e0_baseline_s_s0\\weights\\best.pt",
+  "imgsz": 640,
+  "onnx": "deploy\\e0_baseline_s_s0_640.onnx",
+  "onnx_mb": 36.18,
+  "alignment": {
+    "shape": [
+      1,
+      12,
+      8400
+    ],
+    "max_abs_diff": 0.001251220703125,
+    "rel": 1.939114099513972e-06,
+    "tolerance": 0.002
+  }
+}

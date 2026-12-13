@@ -13,3 +13,8 @@ __pycache__/
 
 # quick/smoke experiment outputs are not results
 reports/*_quick.*
+
+# 部署产物（体积大、与机器绑定；只提交 reports/deploy_* 里的数字）
+deploy/*.onnx
+deploy/*.engine
+deploy/*.pt

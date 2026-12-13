@@ -1,0 +1,182 @@
+{
+  "backend": "onnx",
+  "label": "ONNX Runtime · CPU · FP32 · imgsz 640",
+  "weights": "deploy\\e0_baseline_s_s0_640.onnx",
+  "imgsz": 640,
+  "conf": 0.25,
+  "iou": 0.7,
+  "stages": {
+    "n_images": 60,
+    "n_timed": 180,
+    "decode": {
+      "mean": 1.32,
+      "p50": 1.33,
+      "p95": 1.53,
+      "max": 1.97
+    },
+    "preprocess": {
+      "mean": 6.77,
+      "p50": 6.71,
+      "p95": 7.7,
+      "max": 9.34
+    },
+    "inference": {
+      "mean": 89.71,
+      "p50": 88.65,
+      "p95": 95.32,
+      "max": 125.02
+    },
+    "postprocess_nms": {
+      "mean": 1.34,
+      "p50": 1.34,
+      "p95": 1.79,
+      "max": 2.2
+    },
+    "total": {
+      "mean": 99.45,
+      "p50": 98.57,
+      "p95": 106.47,
+      "max": 135.01
+    },
+    "fps_p50": 10.1
+  },
+  "tau_sweep": {
+    "split": "val",
+    "imgsz": 640,
+    "n_images": 478,
+    "rows": [
+      {
+        "tau": 0.05,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.014736842105263158,
+        "recall_defect_patch": 0.9852631578947368,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 874,
+        "n_fp_box": 306,
+        "fp_per_image": 0.64,
+        "precision_box": 0.6499
+      },
+      {
+        "tau": 0.1,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.021052631578947368,
+        "recall_defect_patch": 0.9789473684210527,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 800,
+        "n_fp_box": 239,
+        "fp_per_image": 0.5,
+        "precision_box": 0.7013
+      },
+      {
+        "tau": 0.15,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.02526315789473684,
+        "recall_defect_patch": 0.9747368421052631,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 762,
+        "n_fp_box": 208,
+        "fp_per_image": 0.435,
+        "precision_box": 0.727
+      },
+      {
+        "tau": 0.2,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.031578947368421054,
+        "recall_defect_patch": 0.968421052631579,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 727,
+        "n_fp_box": 179,
+        "fp_per_image": 0.374,
+        "precision_box": 0.7538
+      },
+      {
+        "tau": 0.25,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.037894736842105266,
+        "recall_defect_patch": 0.9621052631578947,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 706,
+        "n_fp_box": 163,
+        "fp_per_image": 0.341,
+        "precision_box": 0.7691
+      },
+      {
+        "tau": 0.3,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.04842105263157895,
+        "recall_defect_patch": 0.9515789473684211,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 680,
+        "n_fp_box": 146,
+        "fp_per_image": 0.305,
+        "precision_box": 0.7853
+      },
+      {
+        "tau": 0.4,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.061052631578947365,
+        "recall_defect_patch": 0.9389473684210526,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 636,
+        "n_fp_box": 112,
+        "fp_per_image": 0.234,
+        "precision_box": 0.8239
+      },
+      {
+        "tau": 0.5,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.09052631578947369,
+        "recall_defect_patch": 0.9094736842105263,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 604,
+        "n_fp_box": 95,
+        "fp_per_image": 0.199,
+        "precision_box": 0.8427
+      },
+      {
+        "tau": 0.6,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.12210526315789473,
+        "recall_defect_patch": 0.8778947368421053,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 567,
+        "n_fp_box": 73,
+        "fp_per_image": 0.153,
+        "precision_box": 0.8713
+      },
+      {
+        "tau": 0.7,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.17894736842105263,
+        "recall_defect_patch": 0.8210526315789474,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 518,
+        "n_fp_box": 48,
+        "fp_per_image": 0.1,
+        "precision_box": 0.9073
+      },
+      {
+        "tau": 0.8,
+        "false_call_rate": 0.0,
+        "escape_rate": 0.2736842105263158,
+        "recall_defect_patch": 0.7263157894736842,
+        "n_clean": 3,
+        "n_defect": 475,
+        "n_box": 450,
+        "n_fp_box": 29,
+        "fp_per_image": 0.061,
+        "precision_box": 0.9356
+      }
+    ]
+  }
+}

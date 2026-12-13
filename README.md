@@ -173,7 +173,7 @@ pcb-ind-detection/
 | E4a | 类别不平衡 · 图片级过采样（13.5:1 → 3.1:1） | 🟡 代码就绪，待跑 | 训练列表 4475 行（+642 行重复），val/test 不动，见 §5.4 |
 | E4b | 类别不平衡 · cls BCE 按 1/√freq 加权 | 🟡 代码就绪，待跑 | 权重 0.53~1.96、均值归一 1.0，只改 cls 分支，见 §5.4 |
 | E5 | 异构架构对照（RT-DETR-l） | ⬜ 可选，优先级最低 | — |
-| E6 | ONNX/TensorRT + 端到端分段计时 | ⬜ 待跑 | 见 §6 |
+| E6 | ONNX/TensorRT + 端到端分段计时 | 🟡 ONNX/CPU 已量，TensorRT 待跑 | ONNX 36.2 MB、与 `.pt` 相对误差 1.9e-6；CPU 端到端 p50 **98 ms/张**（推理占 90.5%，预处理+NMS 占 9.5%）；τ 表见 `reports/deploy_bench.md`，图 `figures/deploy_curve.png`，见 §6 |
 
 显著性规则：**任何改动，提升小于 2σ（E0 测得的 seed 间标准差）一律判为不显著。**
 
