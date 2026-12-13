@@ -877,6 +877,44 @@ CPU · ONNX Runtime · FP32 · batch 1 · 同一份 val 前 N 张：
 - ⬜ E4a/E4b 训练（各 ~3.3 h）
 - ⬜ E6 的 GPU 部分：TensorRT FP16 + PyTorch 对照
 
+## 2026-12-13（周日）23:49 · 对应 D6 · E4 两条 arm 夜间连跑起跑
+
+### 做了什么
+
+用户否掉了"加 YOLO11n 分支"，要求按主线走、然后睡觉。
+主线剩 E4（类别不平衡）两条 arm，已就绪，直接挂夜：
+`bash scripts/night_e4.sh` → E4a（过采样）→ E4b（类别加权），各 1 seed，顺序执行。
+
+起跑前检查：`13_check_model.py` 10 个 config 全通过（E4a/E4b 均 s 档 9,458,752 / 21.84 GFLOPs）；
+两条 dry-run 确认 `data/pcb_ind_os.yaml`（train: train_os.txt，4475 行）与 `class_weight.mode=inv_sqrt` 都读进去了；
+GPU 起跑前 1476 MiB / 26%。
+
+### 实测数字
+
+- E4a 第 1 轮 **166.0 s**（含新建 train.cache 的扫描开销），mAP50 0.3109 / mAP50-95 0.16749；
+  P 0.3266 / R 0.3698 —— 与 E0 第 1 轮同量级，流程正常。
+- GPU 训练中 3734 MiB / 96% / 86°C。
+- 训练集 4475 张、115 张空标签、0 corrupt。
+
+### 产出
+
+- `scripts/night_e4.sh`（顺序跑两条、单条失败不中断、退出码汇总）
+- 日志 `runs_e4.log`（批次）/ `runs_e4a.log` / `runs_e4b.log`
+- 预计：E4a 约 4.0~4.6 h（4475 行、+17% 迭代），E4b 约 3.3 h，合计 **7.3~7.9 h**，ETA 07:10~07:50
+
+### 和计划的偏差
+
+- 我原来估 E4a 3.3 h，忘了过采样把每个 epoch 的迭代数从 480 拉到 560（+17%），实际要 4.0 h 以上。
+  这是"改了数据量就改了单位成本"的典型遗漏，写在这里免得下次再算错。
+- E4a 会重建 `labels/train.cache`（4475 条、含重复），E4b 启动时因 hash 不符会自动重建为 3833 条，
+  不需要手工清理（ultralytics 的 cache 校验是 `hash(label_files + im_files)`，列表不同必然重建）。
+
+### 遗留
+
+- ⬜ 早间：E4a/E4b 结果 + 逐条核对 §5.4 预注册（主判据看整体 mAP@0.5 的 2σ=0.020，副判据看混淆结构）
+- ⬜ E6 的 GPU 部分：TensorRT FP16 + PyTorch 对照
+- ⬜ 技术报告 §7 局限补 E1/E3 结论；Gradio demo；简历 bullet 定稿
+
 ---
 
 ## 模板（下次照抄）
