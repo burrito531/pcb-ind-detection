@@ -792,6 +792,54 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 
 ---
 
+## 2026-12-13（周日）10:00–11:00 · 对应 D6 · 论文到手（补上 5 天前那个窟窿）+ E6 部署在 CPU 上先跑通
+
+### 做了什么
+
+用户把数据集论文（Scientific Data 2026, 13:1356）的 PDF 和官方仓库 `gnmtdt/PCB-IND` 发过来了。这两样东西解决了 12-07 起一直挂着的问题：**论文基线数值拿不到**（当时 nature.com DNS 失败、springer 跳到 idp 登录，`ENOTFOUND`）。
+
+1. 用 pymupdf 抽了 16 页全文到 `pdf/pcbind_paper.txt`，定位 Table 6（11 个模型的 Params / FLOPs / P / R / mAP50 / mAP50-95 / Latency）。
+2. 抓官方仓库的 `benchmark/train_yolov8.py` 与 `test_yolov8.py`，拿到**确切协议**：imgsz 640、**epochs 300**、**batch 32**、**SGD**（lr0 0.01）、mosaic 1.0 + close_mosaic 10 + **copy_paste 0.5**、patience 50；评估走 **test split**、conf 0.001、iou 0.6；时延在 **RTX 4090** 上测。
+3. 写 `docs/PAPER_ALIGNMENT.md`（131 行）并给技术报告加 §5.5，核心是三句话：不可比 / 三处互相印证 / 两条建议一条该修一条没测。
+4. E6 往前推了一大步（纯 CPU，按用户要求不占卡）：`16_export.py`（导出 + 输出对齐闸门）、`17_bench_deploy.py`（分段计时 + τ 扫描）、`18_fig_deploy.py`（图）。
+
+### 实测数字
+
+**论文与我们的不可比性（四层）**：论文 YOLO11n = 2.58 M / 6.3 GFLOPs / mAP50 **0.750** / 95 **0.543**（test、300 ep、SGD、b32、copy_paste 0.5、4090）；我们 E0 = YOLO11**s** 9.43 M / 21.7 G、**0.832 / 0.610**（val、100 ep、AdamW、b8、无 copy_paste、3060 laptop）。表里**根本没有 YOLO11s**，最近的是 n，参数差 3.7 倍、算力差 3.4 倍。
+
+**三处互相印证**（这才是引用论文的正当理由）：
+
+- 数据集统计逐项吻合：4,789 图 / 5,932 框 / 127 零标注 / 1.239 框每图 / small 43.87%（我们 43.8%）→ 清洗只删了那 2 个病态框，管道没走样。
+- 弱类排名一致：论文 AP 最低 stain **0.530**、open **0.545**；我们 AP50 最低 stain **0.609**、spurious_copper **0.664**。强类两边都是 scratch / missing_copper / copper_burr。**不同模型、不同划分、不同协议复现了"误差在类别不在尺寸"。**
+- 失败案例形态一致：论文 Fig.12 的 (a) stain 低对比度漏检、(b) open 藏在平行走线、(c) 正常圆边被判 stain、(d) short 定位对但判成 copper_burr，正好对上我们的背景误报 92 + 类别混淆 50（主对 spurious↔burr、short↔burr）。
+
+**E6 CPU 实测**：ONNX 36.2 MB；与 `.pt` 检测头原始输出 `max_abs_diff 1.25e-3`、相对 **1.9e-6**；分段 p50 = 解码 1.3 + 预处理 6.7 + 推理 88.7 + NMS 1.3 = **98.0 ms/张**（p95 106.5，约 10 FPS）。τ=0.25 时**每图 0.341 个误报框**、框级精确率 0.769、缺陷 patch 漏报 3.8%。
+
+### 产出
+
+- `docs/PAPER_ALIGNMENT.md`（协议表 / Table 6 全文 / 四层不可比 / 三处印证 / 引用口径红线）
+- `pdf/pcbind_paper.txt`（16 页全文，供后续查表）
+- `reports/technical_report.md` 新增 §5.5，§6 从"设计"改成"CPU 已完成 + 待跑 TensorRT"
+- `scripts/16_export.py`、`17_bench_deploy.py`、`18_fig_deploy.py`；`reports/deploy_bench.md/.json`、`deploy_meta_640.json`、`figures/deploy_curve.png`
+- `docs/RESUME.md` 红线表那行从"基线没拿到"改成"拿到了但六处不同、不许并列"
+- commits `9503005`、`402b7b8`
+
+### 和计划的偏差
+
+1. **"跟论文比"这件事的结论反过来了**。12-07 写计划时的假设是"拿到基线就能证明我不差"，实际拿到之后发现**六处协议同时不同、而且论文表里没有 s 档**——按原计划那样比，比出来的东西没有意义。所以最终写法是"声明不可比 + 只用内部差值"，这比"我比论文高 0.08"更站得住，也更难被面试官拆。
+2. **τ 扫描的第一版是假数字**。第一次跑出来"干净 patch 误报率"在每个 τ 上都是 0.000，看着很漂亮——其实分母是 val 里的 3 张干净 patch。PCB-IND 的 patch 是围绕缺陷裁的，全库干净 patch 只有 127 张。已改成框级误报密度（0.341 框/图 @τ=0.25），并把"干净 patch 数"这一列留在表里让人看见分母。**第四次"数字对、前提错"，这次错在分母。**
+3. **论文建议里有一条我们还没测**：强颜色空间增广（`hsv_h 0.015 / hsv_s 0.7 / hsv_v 0.4`），我们配置是 `hsv_h 0 / hsv_s 0.3 / hsv_v 0.3`。已登记为候选 E7（3.3 h），不排在 E4 前面。
+
+### 遗留
+
+- ⬜ E4a/E4b 训练（各 ~3.3 h，等发话）
+- ⬜ E6 的 GPU 部分：TensorRT FP16 导出（1~3 min）+ PyTorch 路径对照计时
+- ⬜ 候选 E7（强 HSV）/ R1（按论文协议复现 YOLO11n 基线，9.5 h，且要吃掉唯一一次 test 复核机会）
+- ⬜ 技术报告 §7 局限补 E1（冻结伤大目标）与 E3（scratch 召回崩）两条结论
+- ⬜ Gradio demo、简历 bullet 定稿
+
+---
+
 ## 模板（下次照抄）
 
 ```
