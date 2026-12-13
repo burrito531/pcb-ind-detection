@@ -1,0 +1,43 @@
+{
+  "backend": "onnx",
+  "label": "ONNX Runtime · CPU · FP32 · imgsz 640",
+  "weights": "yolo11n.onnx",
+  "imgsz": 640,
+  "conf": 0.25,
+  "iou": 0.7,
+  "stages": {
+    "n_images": 30,
+    "n_timed": 60,
+    "decode": {
+      "mean": 4.5,
+      "p50": 1.37,
+      "p95": 9.97,
+      "max": 12.66
+    },
+    "preprocess": {
+      "mean": 9.31,
+      "p50": 9.21,
+      "p95": 10.74,
+      "max": 16.48
+    },
+    "inference": {
+      "mean": 36.34,
+      "p50": 36.57,
+      "p95": 39.24,
+      "max": 40.69
+    },
+    "postprocess_nms": {
+      "mean": 1.28,
+      "p50": 1.03,
+      "p95": 1.82,
+      "max": 7.8
+    },
+    "total": {
+      "mean": 51.97,
+      "p50": 51.75,
+      "p95": 57.93,
+      "max": 61.63
+    },
+    "fps_p50": 19.3
+  }
+}
