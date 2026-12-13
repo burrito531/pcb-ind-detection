@@ -5,6 +5,7 @@
 >
 > 📖 看不懂 E0 / seed / 2σ / mAP@0.5:0.95 / P2 头 / τ 这些词 → 先看 [`docs/GLOSSARY.md`](docs/GLOSSARY.md)（每条都带代码行号）。
 > 🧾 简历与面试口径（全部用本仓库实测数字）→ [`docs/RESUME.md`](docs/RESUME.md)。
+> 📄 与官方论文基线（Scientific Data 2026, Table 6）的对齐关系与"为什么不能直接比" → [`docs/PAPER_ALIGNMENT.md`](docs/PAPER_ALIGNMENT.md)。
 
 ---
 
