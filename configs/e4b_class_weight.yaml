@@ -1,0 +1,10 @@
+extends: base.yaml
+exp: E4b
+desc: "E4b 类别加权损失：只改 cls 分支的 BCE，w_c ∝ 1/sqrt(freq_c) 且均值归一为 1；其余损失、指派、数据全部不变"
+model: yolo11s.pt
+train:
+  epochs: 100
+class_weight:
+  mode: inv_sqrt
+  nc: 8
+  labels: data/clean/labels/train

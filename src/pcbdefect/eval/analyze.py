@@ -181,11 +181,14 @@ def analyze(
     taus: Iterable[float] = (0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
     error_conf: float = 0.25,
     min_cls_n: int = 10,
+    n_boot: int = 1000,
 ) -> dict:
     """Bundle every table into one JSON-serialisable dict.
 
     `error_conf` is the operating point for the confusion matrix and the
     false-positive typology (AP itself still uses every prediction).
+    `n_boot` is the number of image-level bootstrap replicates behind the
+    per-class confidence intervals; 0 disables them.
     """
     nc = len(names)
     res = M.evaluate(preds, gts, nc=nc)
@@ -193,6 +196,7 @@ def analyze(
     cm = M.confusion_matrix(at_thr, gts, nc=nc)
     typo = M.error_typology(at_thr, gts)
     curve = M.image_level_curve(preds, gts, thresholds=taus)
+    ci = M.bootstrap_ci(preds, gts, nc=nc, n_boot=n_boot) if n_boot else None
 
     # Sample counts per bucket: a bucket with 20 boxes cannot carry a
     # conclusion, and without its own n that is impossible to see. The
@@ -254,6 +258,7 @@ def analyze(
         "typology": {k: v for k, v in typo.items() if k != "pairs"},
         "typology_pairs": [[list(k), v] for k, v in sorted(typo["pairs"].items(), key=lambda kv: -kv[1])],
         "operating_curve": curve,
+        "bootstrap": ci,
     }
 
 
@@ -305,6 +310,55 @@ def write_report(result: dict, out_path: str | Path, title: str, names: Sequence
             ]
         )
     parts += [_md_table(["类别", "GT 数", "AP50", "AP50-95", "P", "R", "F1"], rows), ""]
+
+    # Bootstrap CI table: without it a +0.05 jump on a 17-box class looks like
+    # a result. The interval is what tells you whether the next experiment can
+    # possibly detect the effect at this val-split size.
+    if result.get("bootstrap"):
+        b = result["bootstrap"]
+        bo = b["overall"]
+        parts += [
+            "## 分类别 AP 与 bootstrap 95% 置信区间",
+            "",
+            f"按图片有放回重采样 {b['n_boot']} 次（α={b['alpha']}，{b['n_images']} 张 val 图）。"
+            "重采样单位是**图片**不是框：同一张图里的多个缺陷不独立，"
+            "同一块板的相邻帧更不独立，按框重采样会把区间算得过窄。",
+            "",
+            f"整体 mAP@0.5 = {bo['map50_point']:.3f}，95% CI "
+            f"[{bo['map50_ci'][0]:.3f}, {bo['map50_ci'][1]:.3f}]，"
+            f"半宽 ±{(bo['map50_ci'][1] - bo['map50_ci'][0]) / 2:.3f}；"
+            f"mAP@0.5:0.95 = {bo['map50_95_point']:.3f}，95% CI "
+            f"[{bo['map50_95_ci'][0]:.3f}, {bo['map50_95_ci'][1]:.3f}]。",
+            "",
+        ]
+        rows = []
+        main_ap = {int(r["cls"]): r["ap50"] for r in result["per_class"]}
+        for cls, v in sorted(b["per_class"].items(), key=lambda kv: main_ap.get(int(kv[0]), 0.0), reverse=True):
+            lo, hi = v["ap50_ci"]
+            half = (hi - lo) / 2
+            point = main_ap.get(int(cls), v["ap50_point"])
+            inside = " ✓" if lo <= point <= hi else " ⚠"
+            rows.append(
+                [
+                    names[int(cls)],
+                    v["n_gt"],
+                    f"{point:.3f}",
+                    f"[{lo:.3f}, {hi:.3f}]{inside}",
+                    f"±{half:.3f}",
+                    f"{2 * half:.2f}",
+                ]
+            )
+        parts += [
+            _md_table(["类别", "GT 数", "AP50", "95% CI", "半宽", "可分辨的最小差"], rows),
+            "",
+            "**怎么用这张表**：两个实验在同一类别上的差，只有**大于最后一列**（两个 CI 基本不重叠）"
+            "才值得当成效果。框数越少的类别半宽越大，这是 val 规模决定的，不是模型问题。"
+            "所以「某个改动让 open 涨了 0.05」这类话，必须先看一眼 open 的可分辨差。"
+            "AP50 列用的是主路径口径（与上面分类别表同源），区间由重采样的均值分布给出，"
+            "两者估计器略有差异，点落在区间内即可放心；带 ⚠ 的说明该类别点估计在区间外，"
+            "只能用来看相对宽度。",
+            "",
+        ]
 
     parts += [
         "## 按目标尺寸分桶",

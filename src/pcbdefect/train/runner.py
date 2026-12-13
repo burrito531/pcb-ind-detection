@@ -178,6 +178,22 @@ def train_once(
         divisor = float(cfg.get("layerwise_lr", {}).get("divisor", 10.0))
         trainer_cls = _make_layerwise_trainer(divisor, backbone_layers=int(cfg.get("backbone_layers", 11)))
 
+    cw = cfg.get("class_weight") or {}
+    if cw.get("mode"):
+        # E4b: class-frequency rebalancing of the classification loss only.
+        from .loss import class_frequencies, inverse_sqrt_weights, make_weighted_trainer
+
+        if layerwise:
+            raise ValueError("class_weight and layerwise_lr are separate arms; enable only one per experiment")
+        mode = str(cw["mode"])
+        if mode != "inv_sqrt":
+            raise ValueError(f"unsupported class_weight.mode={mode!r} (only 'inv_sqrt')")
+        counts = class_frequencies(_abs(cw.get("labels", "data/clean/labels/train")), int(cw.get("nc", 8)))
+        weights = inverse_sqrt_weights(counts)
+        print(f"[class_weight] counts={counts.astype(int).tolist()}")
+        print(f"[class_weight] weights={[round(float(w), 4) for w in weights]}")
+        trainer_cls = make_weighted_trainer(weights)
+
     model.train(trainer=trainer_cls, **train_args)
     return model
 

@@ -153,6 +153,67 @@ def test_image_level_curve_reports_false_calls_and_escapes():
     assert rows[0.1]["false_call_rate"] == 1.0   # clean patch alerted at low tau
 
 
+
+# --------------------------------------------------------------------------- #
+# bootstrap CI
+# --------------------------------------------------------------------------- #
+def _toy_split(n_img: int = 40, seed: int = 0, jitter: float = 3.0):
+    """A toy split where boxes are near-perfect, so AP is high but not 1.0."""
+    rng = np.random.default_rng(seed)
+    preds, gts = [], []
+    for _ in range(n_img):
+        k = int(rng.integers(1, 3))
+        x = rng.uniform(0, 200, k)
+        y = rng.uniform(0, 200, k)
+        w = rng.uniform(12, 48, k)
+        h = rng.uniform(12, 48, k)
+        gb = np.stack([x, y, x + w, y + h], 1)
+        cls = rng.integers(0, 3, k)
+        gts.append(_gt(gb, cls))
+        preds.append(_img(gb + rng.normal(0, jitter, (k, 4)), cls, conf=rng.uniform(0.3, 1.0, k)))
+    return preds, gts
+
+
+def test_bootstrap_ci_brackets_the_point_estimate():
+    preds, gts = _toy_split()
+    r = M.bootstrap_ci(preds, gts, nc=3, n_boot=200, seed=0)
+    o = r["overall"]
+    lo, hi = o["map50_ci"]
+    assert lo <= o["map50_point"] <= hi, (lo, o["map50_point"], hi)
+    # mAP@0.5:0.95 must sit below mAP@0.5 for a model whose boxes are only
+    # roughly right -- if these came out equal the threshold axis is broken.
+    assert o["map50_95_point"] < o["map50_point"], o
+
+
+def test_bootstrap_ci_widens_with_fewer_images():
+    preds, gts = _toy_split(n_img=60)
+    wide = M.bootstrap_ci(preds[:15], gts[:15], nc=3, n_boot=200, seed=0)["overall"]["map50_ci"]
+    narrow = M.bootstrap_ci(preds, gts, nc=3, n_boot=200, seed=0)["overall"]["map50_ci"]
+    assert (wide[1] - wide[0]) > (narrow[1] - narrow[0]), (wide, narrow)
+
+
+def test_bootstrap_ci_is_deterministic_given_the_seed():
+    preds, gts = _toy_split(n_img=20)
+    a = M.bootstrap_ci(preds, gts, nc=3, n_boot=100, seed=7)
+    b = M.bootstrap_ci(preds, gts, nc=3, n_boot=100, seed=7)
+    assert a["overall"] == b["overall"]
+
+
+def test_bootstrap_ci_reports_every_present_class():
+    preds, gts = _toy_split(n_img=30)
+    r = M.bootstrap_ci(preds, gts, nc=5, n_boot=100, seed=0)
+    # class 4 never appears in the toy labels, so it must not get an interval
+    assert set(r["per_class"]) == {0, 1, 2}, r["per_class"].keys()
+    for v in r["per_class"].values():
+        assert v["ap50_ci"][0] <= v["ap50_point"] <= v["ap50_ci"][1]
+
+
+def test_bootstrap_ci_handles_an_empty_prediction_set():
+    gts = [_gt([[0, 0, 10, 10]], [0])]
+    preds = [_img(np.zeros((0, 4)), np.zeros(0), conf=np.zeros(0))]
+    r = M.bootstrap_ci(preds, gts, nc=1, n_boot=10)
+    assert r["n_boot"] == 0 and "note" in r
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for test in tests:

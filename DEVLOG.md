@@ -736,6 +736,62 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 
 ---
 
+## 2026-12-13（周日）08:40–09:20 · 对应 D6 · E4 代码准备 + bootstrap CI（跑到之前先量了功效）
+
+### 做了什么
+
+1. **给评测加 per-class bootstrap CI**。`src/pcbdefect/eval/metrics.py` 新增 `bootstrap_ci(preds, gts, nc, iou_thrs, n_boot=1000, alpha=0.05, seed=0)`：**按图片**有放回重采样（不是按框——同一张图的多个缺陷不独立，同一块 PCB 的相邻帧更不独立，按框重采样会把区间算窄）。匹配只算一次，每次 replicate 只按"这张图被抽中几次"给排好序的检测列表加权，1000 次约 7 秒。`analyze(..., n_boot=1000)`、`scripts/05_analyze.py --n-boot`，报告里多一张"分类别 AP + CI + 可分辨最小差"表。
+2. **用 CI 量了 E4 的功效，然后改判据**（详见下面"实测数字"和 `reports/technical_report.md` §5.4.1）。
+3. **E4a 过采样脚本** `scripts/15_build_oversample.py`：读数据集 yaml、统计每类框数、按"最稀类补到最频类的 1/3"重复**含稀有类的整张图**，输出 `data/clean/train_os.txt`（纯图片路径列表，YOLO 直接可当 `train:`）+ `data/pcb_ind_os.yaml`。不复制图片、不动 val/test。
+4. **E4b 类别加权损失** `src/pcbdefect/train/loss.py`：`class_frequencies` / `inverse_sqrt_weights`（`w_c ∝ 1/√freq_c`，对在场类均值归一为 1，避免顺带把 cls 的有效学习率一起改了）/ `_ClassWeightedBCE` / `make_weighted_trainer`；`runner.py` 读 config 里的 `class_weight: {mode, nc, labels}`。两个新 config：`configs/e4a_oversample.yaml`、`configs/e4b_class_weight.yaml`。新增 `tests/test_loss.py`（5 个测试）。
+5. 两个 arm 各跑一次 2-epoch 冒烟，确认能端到端跑通后清掉残留。
+
+### 实测数字
+
+**bootstrap CI（E0 的 best.pt，478 张 val，1000 次重采样）**
+
+| 类别 | GT | AP50 | 95% CI | 可分辨最小差 |
+|---|---|---|---|---|
+| scratch | 91 | 0.936 | [0.899, 0.976] | **0.08** |
+| missing_copper | 218 | 0.897 | [0.869, 0.946] | **0.08** |
+| copper_burr | 75 | 0.902 | [0.845, 0.962] | 0.12 |
+| mouse_bite | 99 | 0.823 | [0.761, 0.911] | 0.15 |
+| short | 58 | 0.853 | [0.750, 0.935] | 0.19 |
+| stain | 39 | 0.609 | [0.480, 0.751] | 0.27 |
+| spurious_copper | 41 | 0.664 | [0.520, 0.801] | 0.28 |
+| open | 17 | 0.774 | [0.603, 0.942] | 0.34 |
+
+整体 mAP@0.5 的 CI 半宽 ±0.041。
+
+**E4a 过采样**：训练集 3833 图 / 4745 框，类计数 `[654, 1363, 280, 576, 1023, 493, 255, 101]`，max/min **13.50**；重复 437 张图、新增 642 行，总 **4475 行**，类计数 `[678, 1411, 463, 582, 1037, 499, 462, 455]`，max/min **3.10**。
+
+**E4b 权重**（均值归一后）：`mouse_bite 0.7704 / missing_copper 0.5337 / scratch 1.1774 / spurious_copper 0.8209 / copper_burr 0.6160 / stain 0.8873 / short 1.2338 / open 1.9604`，最大/最小 **3.674**，均值 1.0000。
+
+**冒烟**：E4b 2 epoch 跑通并落下 `runs/…/cls_weight.json`（8 个权重与上表一致）；E4a 2 epoch 跑通，`train:` 正确解析成 4475 行（`--quick` 取 8% = 358 行）。清理后 `scripts/13_check_model.py` 10 个 config 全通过，E4a/E4b 都是 s 档 9,458,752 参数 / 21.84 GFLOPs。
+
+### 产出
+
+- `src/pcbdefect/eval/metrics.py`（`bootstrap_ci`、`_ap_from_curve`）、`tests/test_eval.py`（19 passed）
+- `src/pcbdefect/train/loss.py`、`tests/test_loss.py`（5 passed）、`runner.py` 的 `class_weight` 分支
+- `scripts/15_build_oversample.py`、`data/clean/train_os.txt`、`data/pcb_ind_os.yaml`
+- `configs/e4a_oversample.yaml`、`configs/e4b_class_weight.yaml`
+- `reports/technical_report.md` §5.4.1（功效核算 + 修订后的四条判据）
+
+### 和计划的偏差
+
+1. **E4 原来的预注册在它自己身上不成立**。我预测 `open`/`stain`/`spurious_copper` 涨 +0.03~+0.10，但这三类在这个 val 划分上的可分辨最小差是 0.27~0.34。也就是说即使 E4 真的有效，我也测不出来。已在跑之前把判据改成"整体 mAP（2σ=0.020）为主、混淆结构组成比例为副、分类别只报不判"，并把 `stain`/`spurious_copper`/`open`/`short` 标为 underpowered。**这是第三个"数字对、前提错"的实例**（前两个是 `warmup_bias_lr` 和静默换档位），而且是最值得记的一次：它说明"预注册"真正的用处不是预测准，而是**在跑之前发现这个实验设计根本测不出它想测的东西**。
+2. **bootstrap CI 比 seed 间 σ 宽 4 倍，两者不能互换**。CI ±0.041 是"换一批 val 图片会飘多少"，σ ±0.010 是"同配置重训一次会飘多少"。同一 val 上比两个方法时 val 抽样噪声是共模的，用 σ；对外报绝对数字、跟论文比时用 CI。这句话不进文档，下次一定还会混。
+3. **ultralytics 8.4.124 建 criterion 的位置和我以为的不一样**。我原以为在 `trainer._setup_train` 里（`trainer.py:1081`），实际那行只在 `end2end` 模型上执行；检测模型的 criterion 是在 `DetectionModel.loss()` 里**懒创建**的（`nn/tasks.py:410` 的 `if self.criterion is None: self.criterion = self.init_criterion()`）。所以冒烟连崩两次：先是 `_do_train() got an unexpected keyword argument 'world_size'`（8.4.x 里 `_setup_train`/`_do_train` 都不收参数），再是 `'DetectionModel' object has no attribute 'criterion'`。最终改为在 `_setup_train` 里**主动 materialise** 并把 `model.init_criterion` 也包一层，防止 resume/EMA 路径重建后丢掉权重。
+
+### 遗留
+
+- ⬜ 等发话再跑 E4a/E4b 训练（各 ~3.3 h × 1 seed；两条 = 6.6 h）
+- ⬜ E6 部署分段计时（ONNX / TensorRT FP16 / τ 扫描）、Gradio demo
+- ⬜ 技术报告 §7 局限补 E1（冻结伤大目标）与 E3（scratch 召回崩）两条结论
+- ⬜ 简历 bullet 与面试话术收尾（`docs/RESUME.md` 已写，等数字齐了再定稿）
+
+---
+
 ## 模板（下次照抄）
 
 ```

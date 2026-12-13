@@ -372,6 +372,132 @@ def evaluate(
 
 
 # --------------------------------------------------------------------------- #
+# bootstrap confidence intervals
+# --------------------------------------------------------------------------- #
+def _ap_from_curve(recall: np.ndarray, precision: np.ndarray) -> float:
+    """101-point interpolated AP, same convention as ultralytics' compute_ap.
+
+    Kept identical to the main path on purpose: a CI must bracket *this*
+    estimator, otherwise the interval and the point estimate disagree for a
+    reason that has nothing to do with sampling noise.
+    """
+    if recall.size == 0:
+        return 0.0
+    mrec = np.concatenate(([0.0], recall, [1.0]))
+    mpre = np.concatenate(([1.0], precision, [0.0]))
+    mpre = np.flip(np.maximum.accumulate(np.flip(mpre)))
+    x = np.linspace(0, 1, 101)
+    # numpy 2.x removed np.trapz in favour of np.trapezoid; keep both working.
+    trapz = getattr(np, "trapezoid", None) or np.trapz
+    return float(trapz(np.interp(x, mrec, mpre), x))
+
+
+def bootstrap_ci(
+    preds: Sequence[dict],
+    gts: Sequence[dict],
+    nc: int = 8,
+    iou_thrs: Sequence[float] = IOU_THRESHOLDS,
+    n_boot: int = 1000,
+    alpha: float = 0.05,
+    seed: int = 0,
+) -> dict:
+    """Image-level bootstrap CI for overall and per-class AP.
+
+    Why resample *images* and not detections: the val boxes are not independent
+    -- one image brings all of its defects, and neighbouring frames of the same
+    board carry the same physical defect. Resampling detections would pretend
+    each box is an independent draw and produce intervals that are far too
+    narrow. Resampling images keeps within-image correlation intact.
+
+    Implementation note: matching is per-image and per-class, so it is computed
+    once. Each bootstrap replicate then only reweights the fixed, conf-sorted
+    detection lists by how many times each image was drawn. That turns 1000
+    replicates into 1000 weighted cumulative sums instead of 1000 re-matches.
+    """
+    iou_thrs = np.asarray(iou_thrs, dtype=np.float64)
+    p_box, p_cls, p_conf, p_img, g_box, g_cls, g_img = _flatten(preds, gts)
+    n_img = len(gts)
+    if n_img == 0 or len(p_conf) == 0:
+        return dict(n_boot=0, alpha=alpha, n_images=n_img, note="no predictions", overall={}, per_class={})
+
+    tp, _ = _tp_matrix(p_box, p_cls, p_conf, p_img, g_box, g_cls, g_img, iou_thrs)
+    n_thr = tp.shape[1]
+
+    # GT counts per image per class, as a dense (n_img, nc) matrix: it is
+    # multiplied by the bootstrap multiplicities later.
+    gt_count = np.zeros((n_img, nc), dtype=np.float64)
+    for k, g in zip(g_img, g_cls):
+        if 0 <= int(g) < nc:
+            gt_count[int(k), int(g)] += 1.0
+
+    rng = np.random.default_rng(seed)
+    # weights[i, b] = how many times image i was drawn in replicate b
+    idx = rng.integers(0, n_img, size=(n_boot, n_img))
+    weights = np.zeros((n_boot, n_img), dtype=np.float64)
+    for b in range(n_boot):
+        weights[b] = np.bincount(idx[b], minlength=n_img)
+
+    ap_boot = np.zeros((nc, n_thr, n_boot), dtype=np.float64)
+    for c in range(nc):
+        mask = p_cls == c
+        if not mask.any():
+            continue
+        order = np.argsort(-p_conf[mask], kind="stable")
+        tp_c = tp[mask][order].astype(np.float64)          # (n_c, n_thr)
+        img_c = p_img[mask][order]
+        for b in range(n_boot):
+            wd = weights[b][img_c]                          # detection weights
+            if not wd.any():
+                continue
+            cw = np.cumsum(wd)
+            tp_cum = np.cumsum(tp_c * wd[:, None], axis=0)   # (n_c, n_thr)
+            npos = float(weights[b] @ gt_count[:, c])
+            if npos <= 0:
+                continue
+            for t in range(n_thr):
+                precision = tp_cum[:, t] / np.maximum(cw, 1e-16)
+                recall = tp_cum[:, t] / (npos + 1e-16)
+                ap_boot[c, t, b] = _ap_from_curve(recall, precision)
+
+    # Which classes count toward the mAP: those with at least one GT somewhere.
+    present = gt_count.sum(axis=0) > 0
+    map50_b = np.array([
+        ap_boot[present, 0, b].mean() if present.any() else 0.0 for b in range(n_boot)
+    ])
+    map95_b = np.array([
+        ap_boot[present, :, b].mean() if present.any() else 0.0 for b in range(n_boot)
+    ])
+
+    def _ci(samples: np.ndarray) -> list[float]:
+        lo, hi = np.quantile(samples, [alpha / 2, 1 - alpha / 2])
+        return [round(float(lo), 4), round(float(hi), 4)]
+
+    per_class = {}
+    for c in np.flatnonzero(present):
+        per_class[int(c)] = dict(
+            ap50_point=round(float(ap_boot[c, 0].mean()), 4),
+            ap50_ci=_ci(ap_boot[c, 0]),
+            ap50_95_point=round(float(ap_boot[c, :].mean()), 4),
+            ap50_95_ci=_ci(ap_boot[c, :].mean(axis=0)),
+            n_gt=int(gt_count[:, c].sum()),
+        )
+
+    return dict(
+        n_boot=int(n_boot),
+        alpha=float(alpha),
+        n_images=int(n_img),
+        iou_thrs=[float(t) for t in iou_thrs],
+        overall=dict(
+            map50_point=round(float(map50_b.mean()), 4),
+            map50_ci=_ci(map50_b),
+            map50_95_point=round(float(map95_b.mean()), 4),
+            map50_95_ci=_ci(map95_b),
+        ),
+        per_class=per_class,
+    )
+
+
+# --------------------------------------------------------------------------- #
 # confusion + error typology
 # --------------------------------------------------------------------------- #
 BACKGROUND = -1

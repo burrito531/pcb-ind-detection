@@ -1,0 +1,7 @@
+extends: base.yaml
+exp: E4a
+desc: "E4a 类别过采样：图片级复制把训练集 max:min 从 13.5:1 拉到 3.1:1；不改图、不改标签、验证/测试集原样"
+data: data/pcb_ind_os.yaml
+model: yolo11s.pt
+train:
+  epochs: 100

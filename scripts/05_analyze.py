@@ -57,6 +57,7 @@ def main() -> int:
     ap.add_argument("--device", default="0", help="'0' for GPU, 'cpu' to stay off the GPU during training")
     ap.add_argument("--max-images", type=int, default=None)
     ap.add_argument("--error-conf", type=float, default=0.25, help="operating point for the confusion/FP tables")
+    ap.add_argument("--n-boot", type=int, default=1000, help="image-level bootstrap replicates for the per-class CIs (0 = off)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -92,7 +93,7 @@ def main() -> int:
     )
     print(f"images  : {len(paths)}   gt boxes: {sum(len(g['cls']) for g in gts)}")
 
-    result = analyze(preds, gts, error_conf=args.error_conf)
+    result = analyze(preds, gts, error_conf=args.error_conf, n_boot=args.n_boot)
 
     extra = ""
     logged = _best_from_csv(run_dir) if weights.parent.name == "weights" else None
