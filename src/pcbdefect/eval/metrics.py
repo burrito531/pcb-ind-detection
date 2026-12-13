@@ -375,16 +375,26 @@ def evaluate(
 # bootstrap confidence intervals
 # --------------------------------------------------------------------------- #
 def _ap_from_curve(recall: np.ndarray, precision: np.ndarray) -> float:
-    """101-point interpolated AP, same convention as ultralytics' compute_ap.
+    """101-point interpolated AP, byte-for-byte the ultralytics convention.
 
-    Kept identical to the main path on purpose: a CI must bracket *this*
-    estimator, otherwise the interval and the point estimate disagree for a
-    reason that has nothing to do with sampling noise.
+    The main path delegates to ``ultralytics.utils.metrics.ap_per_class``, so this
+    helper has to reproduce its AP *exactly*: a CI must bracket this estimator,
+    otherwise the interval and the point estimate disagree for a reason that has
+    nothing to do with sampling noise.
+
+    The sentinel layout is the part that is easy to get wrong. 8.4.x appends
+    ``recall[-1]`` **twice** -- once as a repeat point with precision 0 and once
+    at recall 1.0 -- which is what makes a perfect single-box match score 0.995
+    rather than 1.000. Dropping that repeated point (the older convention) gave
+    +0.011 on this dataset and made the bootstrap point absurdly disagree with
+    the main path, so `tests/test_eval.py` pins equality against ultralytics.
     """
     if recall.size == 0:
         return 0.0
-    mrec = np.concatenate(([0.0], recall, [1.0]))
-    mpre = np.concatenate(([1.0], precision, [0.0]))
+    recall = np.asarray(recall, dtype=np.float64)
+    precision = np.asarray(precision, dtype=np.float64)
+    mrec = np.concatenate(([0.0], recall, [recall[-1]], [1.0]))
+    mpre = np.concatenate(([1.0], precision, [0.0], [0.0]))
     mpre = np.flip(np.maximum.accumulate(np.flip(mpre)))
     x = np.linspace(0, 1, 101)
     # numpy 2.x removed np.trapz in favour of np.trapezoid; keep both working.
@@ -437,30 +447,52 @@ def bootstrap_ci(
     for b in range(n_boot):
         weights[b] = np.bincount(idx[b], minlength=n_img)
 
-    ap_boot = np.zeros((nc, n_thr, n_boot), dtype=np.float64)
+    # Per-class, conf-sorted detection tables, built once.
+    tables = []
     for c in range(nc):
         mask = p_cls == c
         if not mask.any():
+            tables.append(None)
             continue
         order = np.argsort(-p_conf[mask], kind="stable")
-        tp_c = tp[mask][order].astype(np.float64)          # (n_c, n_thr)
-        img_c = p_img[mask][order]
-        for b in range(n_boot):
-            wd = weights[b][img_c]                          # detection weights
-            if not wd.any():
+        tables.append((tp[mask][order].astype(np.float64), p_img[mask][order]))
+
+    def _ap_for(weight_row: np.ndarray) -> np.ndarray:
+        """(nc, n_thr) AP matrix for one set of image multiplicities."""
+        out = np.zeros((nc, n_thr), dtype=np.float64)
+        for c, table in enumerate(tables):
+            if table is None:
                 continue
-            cw = np.cumsum(wd)
-            tp_cum = np.cumsum(tp_c * wd[:, None], axis=0)   # (n_c, n_thr)
-            npos = float(weights[b] @ gt_count[:, c])
+            tp_c, img_c = table
+            npos = float(weight_row @ gt_count[:, c])
             if npos <= 0:
                 continue
+            wd = weight_row[img_c]
+            cw = np.cumsum(wd)
+            tp_cum = np.cumsum(tp_c * wd[:, None], axis=0)
             for t in range(n_thr):
                 precision = tp_cum[:, t] / np.maximum(cw, 1e-16)
+                if not tp_cum[:, t].any():
+                    continue
                 recall = tp_cum[:, t] / (npos + 1e-16)
-                ap_boot[c, t, b] = _ap_from_curve(recall, precision)
+                out[c, t] = _ap_from_curve(recall, precision)
+        return out
 
     # Which classes count toward the mAP: those with at least one GT somewhere.
     present = gt_count.sum(axis=0) > 0
+
+    # The point estimate is the *full sample* (all image weights 1), not the mean
+    # over replicates: the bootstrap distribution of a non-linear statistic is
+    # not centred on the estimate it is supposed to bracket, so averaging
+    # replicates shifts the number by ~0.01 here and makes the CI table
+    # disagree with the headline table.
+    ap_point = _ap_for(np.ones(n_img, dtype=np.float64))
+    ap_boot = np.zeros((nc, n_thr, n_boot), dtype=np.float64)
+    for b in range(n_boot):
+        ap_boot[:, :, b] = _ap_for(weights[b])
+
+    map50_point = float(ap_point[present, 0].mean()) if present.any() else 0.0
+    map95_point = float(ap_point[present, :].mean()) if present.any() else 0.0
     map50_b = np.array([
         ap_boot[present, 0, b].mean() if present.any() else 0.0 for b in range(n_boot)
     ])
@@ -475,9 +507,9 @@ def bootstrap_ci(
     per_class = {}
     for c in np.flatnonzero(present):
         per_class[int(c)] = dict(
-            ap50_point=round(float(ap_boot[c, 0].mean()), 4),
+            ap50_point=round(float(ap_point[c, 0]), 4),
             ap50_ci=_ci(ap_boot[c, 0]),
-            ap50_95_point=round(float(ap_boot[c, :].mean()), 4),
+            ap50_95_point=round(float(ap_point[c, :].mean()), 4),
             ap50_95_ci=_ci(ap_boot[c, :].mean(axis=0)),
             n_gt=int(gt_count[:, c].sum()),
         )
@@ -488,9 +520,9 @@ def bootstrap_ci(
         n_images=int(n_img),
         iou_thrs=[float(t) for t in iou_thrs],
         overall=dict(
-            map50_point=round(float(map50_b.mean()), 4),
+            map50_point=round(float(map50_point), 4),
             map50_ci=_ci(map50_b),
-            map50_95_point=round(float(map95_b.mean()), 4),
+            map50_95_point=round(float(map95_point), 4),
             map50_95_ci=_ci(map95_b),
         ),
         per_class=per_class,

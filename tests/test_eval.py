@@ -72,6 +72,35 @@ def test_perfect_single_box_gives_ap_near_one():
     assert r["overall"].map50_95 > 0.99
 
 
+def test_ap_helper_matches_ultralytics_exactly():
+    # The bootstrap CI is reported next to a point estimate that comes from
+    # ultralytics' ap_per_class; if the two AP conventions drift apart the
+    # interval no longer brackets the number it is supposed to bracket. This
+    # caught a real 0.011 gap: 8.4.x appends recall[-1] a second time with
+    # precision 0 (the reason a perfect match scores 0.995, not 1.000).
+    from ultralytics.utils.metrics import compute_ap
+
+    rng = np.random.default_rng(0)
+    for _ in range(5):
+        n = int(rng.integers(3, 40))
+        recall = np.sort(rng.random(n))
+        precision = rng.random(n)
+        mine = M._ap_from_curve(recall, precision)
+        theirs = float(compute_ap(list(recall), list(precision))[0])
+        assert abs(mine - theirs) < 1e-12, (mine, theirs)
+    assert abs(M._ap_from_curve(np.array([1.0]), np.array([1.0])) - 0.995) < 5e-4
+
+
+def test_bootstrap_point_equals_plain_evaluate():
+    # Unit weights must reproduce the point estimate exactly, otherwise the CI
+    # table and the headline table disagree for a non-statistical reason.
+    preds, gts = _toy_split(n_img=24, seed=3, jitter=3.0)
+    plain = M.evaluate(preds, gts, nc=8)["overall"].map50
+    ci = M.bootstrap_ci(preds, gts, nc=8, n_boot=50, seed=0)
+    # 1e-4 because bootstrap_ci rounds its returned numbers to 4 decimals
+    assert abs(ci["overall"]["map50_point"] - plain) < 1e-4, (ci["overall"]["map50_point"], plain)
+
+
 def test_duplicate_box_barely_moves_ap_but_shows_as_fp():
     # Worth pinning because it shapes how the report is read: AP integrates
     # precision over recall, and a duplicate next to a matched box costs almost

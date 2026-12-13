@@ -441,7 +441,9 @@ def write_report(result: dict, out_path: str | Path, title: str, names: Sequence
     if result["typology_pairs"]:
         top = result["typology_pairs"][:8]
         parts += ["主要混淆对（真值 → 预测）:", ""]
-        parts += _md_table(["真值", "预测", "次数"], [[names[a], names[b], n] for (a, b), n in top])
+        # `parts` is a list of lines: append the rendered table as one block.
+        # (`parts += some_str` would extend with single characters and shred it.)
+        parts.append(_md_table(["真值", "预测", "次数"], [[names[a], names[b], n] for (a, b), n in top]))
         parts += [""]
 
     parts += ["## 阈值-指标（patch 级）", "", "一个 patch 只要有任一预测超过阈值就算报警。", ""]
