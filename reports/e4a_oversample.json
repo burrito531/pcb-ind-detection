@@ -1,0 +1,28 @@
+{
+  "summary": {
+    "exp": "E4a",
+    "config": "e4a_oversample",
+    "n_seeds": 1,
+    "mAP50": 0.81313,
+    "mAP50_std": 0.0,
+    "mAP50_95": 0.59657,
+    "mAP50_95_std": 0.0,
+    "precision": 0.84315,
+    "precision_std": 0.0,
+    "recall": 0.73752,
+    "recall_std": 0.0
+  },
+  "runs": [
+    {
+      "exp": "E4a",
+      "config": "e4a_oversample",
+      "seed": "0",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e4a_oversample_s0",
+      "precision": "0.84315",
+      "recall": "0.73752",
+      "mAP50": "0.81313",
+      "mAP50_95": "0.59657",
+      "epochs_run": "100.0"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "summary": {
+    "exp": "E4b",
+    "config": "e4b_class_weight",
+    "n_seeds": 1,
+    "mAP50": 0.85959,
+    "mAP50_std": 0.0,
+    "mAP50_95": 0.62711,
+    "mAP50_95_std": 0.0,
+    "precision": 0.80968,
+    "precision_std": 0.0,
+    "recall": 0.82284,
+    "recall_std": 0.0
+  },
+  "runs": [
+    {
+      "exp": "E4b",
+      "config": "e4b_class_weight",
+      "seed": "0",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e4b_class_weight_s0",
+      "precision": "0.80968",
+      "recall": "0.82284",
+      "mAP50": "0.85959",
+      "mAP50_95": "0.62711",
+      "epochs_run": "100.0"
+    }
+  ]
+}

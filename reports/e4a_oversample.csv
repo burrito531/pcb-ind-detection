@@ -1,0 +1,2 @@
+config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
+e4a_oversample,100.0,E4a,0.81313,0.59657,0.84315,0.73752,D:\dsh-work\work\pcb-ind-detection\runs\e4a_oversample_s0,0
