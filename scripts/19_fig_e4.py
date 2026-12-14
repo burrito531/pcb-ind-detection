@@ -23,7 +23,8 @@ CLASSES = [
     "copper_burr", "stain", "short", "open",
 ]
 E0_RUNS = ["e0_baseline_s_s0", "e0_baseline_s_s1", "e0_baseline_s_s2"]
-ARMS = [("e0", "E0 全参微调（3 seed）"), ("e4a", "E4a 过采样"), ("e4b", "E4b 类别加权")]
+E4B_RUNS = ["e4b_class_weight_s0", "e4b_class_weight_s1", "e4b_class_weight_s2"]
+ARMS = [("e0", "E0 全参微调（3 seed）"), ("e4a", "E4a 过采样"), ("e4b", "E4b 类别加权（3 seed）")]
 
 # 与 §5.4.1 功效核算一致：可分辨的最小差（2×bootstrap 半宽，取 E0-s0 的估计）
 MIN_DIFF = {"scratch": 0.08, "missing_copper": 0.09, "copper_burr": 0.13,
@@ -50,7 +51,7 @@ def main() -> None:
     _setup_cjk()
     data = {k: [_load(r) for r in E0_RUNS] for k in ("e0",)}
     data["e4a"] = [_load("e4a_oversample_s0")]
-    data["e4b"] = [_load("e4b_class_weight_s0")]
+    data["e4b"] = [_load(r) for r in E4B_RUNS]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 4.6))
 
@@ -76,7 +77,7 @@ def main() -> None:
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=9)
     ax1.set_ylabel("AP（本仓库一对一匹配口径）")
-    ax1.set_title("E4 类别不平衡：过采样无效，加权未确认\n阴影 = E0 的 ±2σ 带（mAP@0.5）", fontsize=11)
+    ax1.set_title("E4 类别不平衡：过采样无效，加权补 seed 后也不显著\n阴影 = E0 的 ±2σ 带（mAP@0.5）", fontsize=11)
     ax1.set_ylim(0.45, 0.90)
 
     for bars, vals, ref, sigma in (
@@ -99,13 +100,13 @@ def main() -> None:
 
     e0_cls = [np.mean([per_class(r)[i] for r in data["e0"]]) for i in range(len(CLASSES))]
     a_cls = [per_class(data["e4a"][0])[i] for i in range(len(CLASSES))]
-    b_cls = [per_class(data["e4b"][0])[i] for i in range(len(CLASSES))]
+    b_cls = [float(np.mean([per_class(r)[i] for r in data["e4b"]])) for i in range(len(CLASSES))]
 
     x2 = np.arange(len(CLASSES))
     w2 = 0.27
     ax2.bar(x2 - w2, e0_cls, w2, color="#4c78a8", label="E0（3 seed 均值）")
     ax2.bar(x2, a_cls, w2, color="#e45756", label="E4a 过采样")
-    ax2.bar(x2 + w2, b_cls, w2, color="#54a24b", label="E4b 加权")
+    ax2.bar(x2 + w2, b_cls, w2, color="#54a24b", label="E4b 加权（3 seed 均值）")
 
     for i, c in enumerate(CLASSES):
         d = b_cls[i] - e0_cls[i]
@@ -118,7 +119,7 @@ def main() -> None:
     ax2.set_xticklabels([c.replace("_", "\n") for c in CLASSES], fontsize=7.5)
     ax2.set_ylabel("AP@0.5")
     ax2.set_ylim(0, 1.18)
-    ax2.set_title("分类别：涨的是 stain / open（方向对，但都在功效不足区）\n"
+    ax2.set_title("分类别：stain / open 三 seed 均值略升，但都在功效不足区\n"
                   "* = 差值超过该类可分辨最小差（都没有）", fontsize=11)
     ax2.legend(fontsize=7.5, loc="upper center", ncol=3, frameon=False,
                bbox_to_anchor=(0.5, 1.005))

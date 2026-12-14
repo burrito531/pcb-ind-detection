@@ -2,26 +2,48 @@
   "summary": {
     "exp": "E4b",
     "config": "e4b_class_weight",
-    "n_seeds": 1,
-    "mAP50": 0.85959,
-    "mAP50_std": 0.0,
-    "mAP50_95": 0.62711,
-    "mAP50_95_std": 0.0,
-    "precision": 0.80968,
-    "precision_std": 0.0,
-    "recall": 0.82284,
-    "recall_std": 0.0
+    "n_seeds": 3,
+    "mAP50": 0.8460033333333333,
+    "mAP50_std": 0.015890580018782612,
+    "mAP50_95": 0.6202866666666667,
+    "mAP50_95_std": 0.005965118048566418,
+    "precision": 0.8239333333333333,
+    "precision_std": 0.012874926537007279,
+    "recall": 0.77812,
+    "recall_std": 0.04049223629289939
   },
   "runs": [
     {
-      "exp": "E4b",
       "config": "e4b_class_weight",
-      "seed": "0",
-      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e4b_class_weight_s0",
-      "precision": "0.80968",
-      "recall": "0.82284",
+      "epochs_run": "100.0",
+      "exp": "E4b",
       "mAP50": "0.85959",
       "mAP50_95": "0.62711",
+      "precision": "0.80968",
+      "recall": "0.82284",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e4b_class_weight_s0",
+      "seed": "0"
+    },
+    {
+      "config": "e4b_class_weight",
+      "epochs_run": "100.0",
+      "exp": "E4b",
+      "mAP50": "0.82853",
+      "mAP50_95": "0.61606",
+      "precision": "0.8274",
+      "recall": "0.74394",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e4b_class_weight_s1",
+      "seed": "1"
+    },
+    {
+      "exp": "E4b",
+      "config": "e4b_class_weight",
+      "seed": "2",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e4b_class_weight_s2",
+      "precision": "0.83472",
+      "recall": "0.76758",
+      "mAP50": "0.84989",
+      "mAP50_95": "0.61769",
       "epochs_run": "100.0"
     }
   ]
