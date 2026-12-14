@@ -18,3 +18,5 @@ reports/*_quick.*
 deploy/*.onnx
 deploy/*.engine
 deploy/*.pt
+
+runs_demo.log
