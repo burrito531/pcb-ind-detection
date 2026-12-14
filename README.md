@@ -108,6 +108,17 @@ python scripts/run.py e0_baseline_s --seeds 1 2    # 明天补
 
 清洗后的镜像用**硬链接**指向原图，不额外占磁盘（同盘符下 `os.link`）。
 
+### 跑交互 demo
+
+```bash
+python app/demo.py                                   # 默认加载 E0 baseline，CPU 可跑
+python app/demo.py --weights runs/e4b_class_weight_s0/weights/best.pt
+```
+
+业务口径：输入 AOI 报出的 300×300 可疑 ROI → 模型给类别 + 置信度 → **双阈值分流**：
+`conf >= 0.50` 自动判 NG 进 MES、`0.25 <= conf < 0.50` 转人工、低于 0.25 放行。
+阈值来自 `reports/technical_report.md` §6 的 τ 扫描，不是拍脑袋定的。
+
 ### 分析一个 checkpoint
 
 训练日志只给一个 mAP，回答不了"这次改动帮了哪类目标"。分析脚本把同一套 AP 套到切片上：
