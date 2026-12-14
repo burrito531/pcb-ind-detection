@@ -994,6 +994,37 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 - ⬜ E6 的 GPU 部分（TensorRT FP16 + PyTorch 对照）
 - ⬜ Gradio demo；简历 bullet 定稿
 
+## 2026-12-15（周一）00:30–00:37 · 等 seed 时的三件不占卡活
+
+### 做了什么
+
+1. **Gradio demo** `app/demo.py`：AOI 候选复判界面（300×300 ROI → 类别+置信度 → 双阈值分流：τ_high=0.50 自动 NG / 0.25~0.50 转人工 / <0.25 放行），CPU 可跑，默认加载 E0 baseline，可 `--weights` 换 E4b。
+2. **RESUME.md 更新**：加第 ⑥ 条部署口径 bullet；Q8 改成 E4 实测版（过采样无效、加权两口径打架未确认、stain 权重 0.887 推翻"加权因果"）；Q10 换成 E6 实数；Q12 说明 E4b 为何要补 seed；一分钟自述补部署句。
+3. **回归测试**：`tests/test_eval.py` 21 passed、`test_loss.py` 5 passed、`test_data.py` 4 passed（全部绿）。
+
+### 实测数字
+
+- demo 冒烟：`python app/demo.py --port 7861` → HTTP 200；通过 gradio_client 对 val 前 3 张预测均返回正确分流表
+  （`5770_b_001` missing_copper 0.892/0.722 → 自动 NG 2 个）。
+- E4b seed1 前 3 轮 126 s/轮（含我并行做 pip/gradio/测试的 CPU 抢占），之后应回到 ~100 s/轮。
+
+### 产出
+
+- `app/demo.py`（commit `b67812b`）、README「跑交互 demo」小节 + requirements 加 `gradio>=6.0`（`93fafc6`）
+- `docs/RESUME.md` 更新（`31dd39e`）
+- `.gitignore` 加 `runs_demo.log`
+
+### 和计划的偏差
+
+- 装 gradio 把 pandas 升到了 3.1.2（附带依赖），本仓库只用 csv 不用 pandas，**没有影响**，但值得记一笔：装 demo 依赖会顺带升级基础库，面试现场装环境要留意。
+- E4b seed1 的第 1 轮 147 s、前 3 轮 126 s/轮，比 s0 的 94.9 慢——**是我在并行装包+跑测试抢了 CPU**，不是我之前以为的页缓存。**同一晚的 s/epoch 也不能跨时段比。**
+
+### 遗留
+
+- ⬜ 07:30 早间交接（3 seed、CPU 分析、§5.4.2 定稿、图更新）
+- ⬜ E6 GPU 部分：TensorRT FP16 + PyTorch 对照
+- ⬜ 简历 bullet 定稿前的最后一步：若 E4b 3 seed 确认有效，需在 test 划分复核一次
+
 ---
 
 ## 模板（下次照抄）
