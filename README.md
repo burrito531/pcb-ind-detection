@@ -6,6 +6,7 @@
 > 📖 看不懂 E0 / seed / 2σ / mAP@0.5:0.95 / P2 头 / τ 这些词 → 先看 [`docs/GLOSSARY.md`](docs/GLOSSARY.md)（每条都带代码行号）。
 > 🧾 简历与面试口径（全部用本仓库实测数字）→ [`docs/RESUME.md`](docs/RESUME.md)。
 > 📄 与官方论文基线（Scientific Data 2026, Table 6）的对齐关系与"为什么不能直接比" → [`docs/PAPER_ALIGNMENT.md`](docs/PAPER_ALIGNMENT.md)。
+> ✅ 项目收尾清单（能写 / 不能写 / 交付物索引）→ [`docs/CHECKLIST.md`](docs/CHECKLIST.md)。
 
 ---
 
@@ -164,6 +165,7 @@ pcb-ind-detection/
 ├── scripts/                  # 可执行入口，编号即执行顺序
 ├── configs/                  # 每个实验一份 yaml
 ├── docs/GLOSSARY.md          # 术语表：E0/seed/2σ/P/R/mAP/lr0/P2头/τ… 附代码行号
+├── docs/CHECKLIST.md         # 收尾清单：能写 / 不能写 / 交付物索引
 ├── reports/                  # 审计报告、实验总表、图表
 └── runs/                     # 训练输出（gitignore）
 ```
@@ -185,6 +187,9 @@ pcb-ind-detection/
 | E4b | 类别不平衡 · cls BCE 按 1/√freq 加权 | ✅ 3 seed | **不显著**：mAP50 0.8460 ± 0.0159（+1.4σ）/ 本仓库 0.8324 ± 0.0171（+0.7σ）；补 seed 把单 seed 的“+2.8σ”打回原形，见 §5.4.2 |
 | E5 | 异构架构对照（RT-DETR-l） | ⬜ 可选，优先级最低 | — |
 | E6 | ONNX/TensorRT + 端到端分段计时 | ✅ CPU/ONNX + GPU PyTorch + TensorRT FP16 | 端到端 p50：ONNX CPU 98.6 ms / PyTorch GPU FP32 25.7 ms / **TensorRT FP16 16.9 ms（59.1 FPS）**；FP16 推理只占 4.3 ms、预处理+H2D 反成大头 9.0 ms；val mAP50 0.8184→0.8241、mAP50-95 0.6106→0.6028；τ 表见 `reports/deploy_bench.md`，图 `figures/deploy_curve.png`，见 §6 |
+| E7 | 混淆对专项 · 二阶段 ROI 复判（ResNet18 @160px 裁块） | ✅ 1 seed | **单框局部放大不解决类别混淆**：分类器 val acc 0.833（stain 0.595 / open 0.571 最差），复判三变体全部变差——V1 **−0.049**、V2 −0.057、V3 −0.018（基线 0.8072）；预注册 4 条预测 2 命中 2 推翻，见 §5.6 |
+| E8 | 强颜色增广（论文建议，`hsv_h 0.015/s 0.7/v 0.4`） | ⬜ 候选，未做 | — |
+| R1 | 论文协议复现（YOLO11n @640 300ep SGD batch32 copy_paste 0.5） | ⬜ 候选，未做（9.5 h，需占用唯一一次 test 复核） | — |
 
 显著性规则：**任何改动，提升小于 2σ（E0 测得的 seed 间标准差）一律判为不显著。**
 

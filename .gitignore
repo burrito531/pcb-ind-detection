@@ -20,3 +20,6 @@ deploy/*.engine
 deploy/*.pt
 
 runs_demo.log
+
+# 派生裁块（可由 scripts/20_make_crops.py 重建）
+data/crops/
