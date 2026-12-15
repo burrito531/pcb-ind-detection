@@ -1070,6 +1070,63 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 - ⬜ 简历 bullet 最终定稿（可把“补 seed 推翻自己单 seed 结论”作为一条真实的面试素材）
 - ⬜ 若还想做：混淆对专项（硬负样本挖掘）作为 E7
 
+## 2026-12-15（周一）23:44 → 12-16 00:20 · 对应 D7 · E6 GPU 部分（TensorRT FP16 + PyTorch 对照）
+
+### 做了什么
+
+1. 装 TensorRT：先装到 **11.5.0.63（cu13）**，builder 在本机直接 **段错误 rc=139**（崩在 `build_serialized_network`，FP32 ONNX 也一样）→ 卸载 cu13 全家，改装 **tensorrt_cu12 10.13.3.9.post1**（驱动 576.40 + torch cu126 匹配）。
+2. `scripts/16_export.py --engine --half` 成功导出 **`deploy/e0_baseline_s_s0_640_fp16.engine`（23.9 MB，构建 363 s）**，ONNX 段对齐检查照旧通过（rel 1.9e-6）。
+3. 给 `scripts/17_bench_deploy.py` 加 `--backend engine`：自写 TRT 原生分段 runner（`execute_async_v3` + 与 ONNX 路径同一份 letterbox/NMS 实现 + 从引擎元数据读 I/O dtype）。
+4. 挖出 ultralytics 8.4.x 的 **`.engine` 不是裸 plan**：文件开头是 4 字节长度 + JSON 元数据（names/imgsz/args），直接 `deserialize_cuda_engine` 报 `header.magicTag == rt::PlanMagicTag::kPLAN_MAGIC_TAG failed (732 != 1953657958)`；先读元数据再读 plan 后正常。
+5. 三段计时 + 同 val 精度对照（同一 `best.pt`）：
+   - PyTorch FP32 GPU（`--backend pt --device 0 --n 60`）
+   - TensorRT FP16 GPU（`--backend engine --device 0 --n 60`）
+   - 精度：ultralytics `val(split=val, conf=0.001, iou=0.7, batch=1)` 各跑一次，PT vs TRT-FP16。
+6. 更新 `reports/technical_report.md` §6.3（把"待跑"换成结果）、§7 局限条目 2/13、顶部状态行；README E6 行；`docs/RESUME.md` Q10；commit。
+
+### 实测数字（60 张 val，batch=1，conf 0.25，iou 0.7）
+
+**端到端对照**
+
+| 后端 | 精度 | 端到端 p50 | p95 | 节拍 |
+|---|---|---|---|---|
+| ONNX Runtime · CPU | FP32 | 98.6 ms | 106.5 ms | 10.1 FPS |
+| PyTorch · GPU | FP32 | 25.7 ms | 29.5 ms | 38.9 FPS |
+| **TensorRT · GPU** | **FP16** | **16.9 ms** | 26.4 ms | **59.1 FPS** |
+
+**TensorRT FP16 分段 p50**：解码 1.19 / 预处理（letterbox+归一化+H2D）**8.98** / 推理 **4.28** / NMS+还原 1.49 / 合计 16.92 ms。
+→ 推理只占 25%，**预处理+H2D 占 53%**（9.0 ms），解码+NMS 占 16%。TRT 把模型打下来之后，流水线瓶颈从"模型"变成了"预处理/搬运"——继续压模型的边际收益已经很小。
+
+**精度对照（ultralytics val 口径，同一份 val 478 张 / 638 框）**
+
+| 权重 | mAP50 | mAP50-95 | P | R |
+|---|---|---|---|---|
+| `best.pt`（FP32） | 0.81836 | 0.61062 | 0.7967 | 0.7835 |
+| `best.engine`（FP16） | **0.82413** | 0.60281 | 0.8185 | 0.7641 |
+| Δ | +0.0058 | **−0.0078（≈0.7σ）** | +0.0218 | −0.0194 |
+
+→ FP16 的 mAP50 持平（噪声内），mAP50-95 略降 0.008，属于"框精度略降、置信度略收紧"，不构成部署否决；单次 eval，非 3 seed，结论必须这么写。
+
+### 产出
+
+- `reports/deploy_bench_trt.md/.json`、`reports/deploy_bench_pt_gpu.md/.json`、`reports/deploy_meta_640.json`（含 engine 路径）
+- `scripts/17_bench_deploy.py` 新增 `--backend engine`（含 ultralytics engine 元数据头兼容）
+- `reports/technical_report.md` §6.3 + §7；`README.md` E6 行；`docs/RESUME.md` Q10
+- 本日志；commit 见 git log
+
+### 和计划的偏差 / 教训
+
+1. **TRT 版本不是"越新越好"**：11.5（cu13）在驱动 576.40 上直接段错误，换 10.13（cu12）一次成功。版本不匹配时它不会给你友好报错，而是 segfault 或 magicTag 报错——**先看驱动支持的 CUDA 大版本，再选 TRT 包**（这次是 `pip install tensorrt` 自动挑了 cu13 版）。
+2. **`.engine` 文件可能带前缀元数据**：ultralytics 8.4.x 在 plan 前面塞了 `4B length + JSON`，自写推理要先剥掉；这个坑在错误信息里已经明说（magicTag 不匹配），但容易误判成"引擎损坏"。
+3. **导出自动装依赖**：`model.export(format="engine")` 会顺带 pip 装 `nvidia-modelopt`（TRT 新路径的 FP16 转换用），离线机器要提前准备。
+4. 原估"20 分钟"低估了引擎构建：光 build 就 **363 s**。
+
+### 遗留
+
+- ⬜ 简历 bullet 最终定稿
+- ⬜ （可选）dynamic batch 引擎重导 + 吞吐测试；跨机器复测
+- ⬜ （可选）E7 混淆对专项；R1 论文协议复现
+
 ---
 
 ## 模板（下次照抄）

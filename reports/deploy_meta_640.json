@@ -12,5 +12,6 @@
     "max_abs_diff": 0.001251220703125,
     "rel": 1.939114099513972e-06,
     "tolerance": 0.002
-  }
+  },
+  "engine": "deploy\\e0_baseline_s_s0_640_fp16.engine"
 }

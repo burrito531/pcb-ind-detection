@@ -21,6 +21,7 @@ NMS），只报推理时间会把真实节拍说小一半。所以本脚本按�
 ----
     python scripts/17_bench_deploy.py --backend onnx --imgsz 640 --n 60
     python scripts/17_bench_deploy.py --backend pt --device 0 --n 100     # 需要 GPU
+    python scripts/17_bench_deploy.py --backend engine --device 0 --n 100  # 需要 GPU + 已导 engine
     python scripts/17_bench_deploy.py --backend onnx --tau-sweep          # 全 val 扫描
 """
 
@@ -115,6 +116,85 @@ def _make_onnx_runner(onnx_path: Path, imgsz: int, conf: float, iou: float):
         raw = sess.run(None, {in_name: x})[0]
         t2 = time.perf_counter()
         det = postprocess(raw, r, pad, img_bgr.shape[:2])
+        t3 = time.perf_counter()
+        return det, (t1 - t0, t2 - t1, t3 - t2)
+
+    return run_stages
+
+
+def _make_engine_runner(engine_path: Path, imgsz: int, conf: float, iou: float):
+    """TensorRT engine：用 trt 原生 API 跑 ``execute_async_v3``，分段计时。
+
+    TensorRT 只在推理段替换 ONNX Runtime，letterbox 与 NMS 用与 ONNX 路径完全相同的实现，
+    这样两边的 ``preprocess`` 与 ``postprocess_nms`` 才有可比性。输入/输出 dtype 从引擎
+    元数据读出来（FP16 引擎可能输入仍是 FP32，不能写死）。
+    """
+    import cv2
+    import tensorrt as trt
+    import torch
+    from ultralytics.utils.nms import non_max_suppression as nms_fn
+
+    logger = trt.Logger(trt.Logger.ERROR)
+    runtime = trt.Runtime(logger)
+    with open(engine_path, "rb") as f:
+        # ultralytics 8.4.x 在 .engine 前面加了 4 字节长度 + JSON 元数据（names/imgsz/args），
+        # 直接 deserialize 整文件会报 header.magicTag 不匹配，必须先跳过这段。
+        meta_len = int.from_bytes(f.read(4), byteorder="little")
+        head = f.read(meta_len)
+        if not head.startswith(b"{"):
+            f.seek(0)
+        engine = runtime.deserialize_cuda_engine(f.read())
+    if engine is None:
+        raise SystemExit(f"反序列化 engine 失败：{engine_path}（换机器/换 TRT 版本必须重导）")
+    context = engine.create_execution_context()
+    in_name = next(engine.get_tensor_name(i) for i in range(engine.num_io_tensors) if engine.get_tensor_mode(engine.get_tensor_name(i)) == trt.TensorIOMode.INPUT)
+    out_name = next(engine.get_tensor_name(i) for i in range(engine.num_io_tensors) if engine.get_tensor_mode(engine.get_tensor_name(i)) == trt.TensorIOMode.OUTPUT)
+    in_dtype = engine.get_tensor_dtype(in_name)
+    out_dtype = engine.get_tensor_dtype(out_name)
+    out_shape = tuple(engine.get_tensor_shape(out_name))
+    x = torch.empty((1, 3, imgsz, imgsz), dtype=torch.float16 if in_dtype == trt.float16 else torch.float32, device="cuda")
+    y = torch.empty(out_shape if out_shape[0] > 0 else (1, 12, 8400), dtype=torch.float16 if out_dtype == trt.float16 else torch.float32, device="cuda")
+    context.set_tensor_address(in_name, int(x.data_ptr()))
+    context.set_tensor_address(out_name, int(y.data_ptr()))
+    stream = torch.cuda.current_stream().cuda_stream
+
+    def preprocess(img_bgr):
+        h, w = img_bgr.shape[:2]
+        r = min(imgsz / h, imgsz / w)
+        nh, nw = int(round(h * r)), int(round(w * r))
+        resized = cv2.resize(img_bgr, (nw, nh), interpolation=cv2.INTER_LINEAR)
+        canvas = np.full((imgsz, imgsz, 3), 114, dtype=np.uint8)
+        top, left = (imgsz - nh) // 2, (imgsz - nw) // 2
+        canvas[top : top + nh, left : left + nw] = resized
+        return canvas, r, (left, top)
+
+    def postprocess(y_np, r, pad, shape_hw):
+        pred = torch.from_numpy(np.asarray(y_np).astype(np.float32))
+        out = nms_fn(pred, conf_thres=conf, iou_thres=iou, max_det=300)[0]
+        if out is None or out.numel() == 0:
+            return np.zeros((0, 6), dtype=np.float32)
+        det = out.cpu().numpy()
+        det[:, [0, 2]] = (det[:, [0, 2]] - pad[0]) / r
+        det[:, [1, 3]] = (det[:, [1, 3]] - pad[1]) / r
+        h, w = shape_hw
+        det[:, [0, 2]] = det[:, [0, 2]].clip(0, w)
+        det[:, [1, 3]] = det[:, [1, 3]].clip(0, h)
+        return det
+
+    def run_stages(img_bgr):
+        t0 = time.perf_counter()
+        canvas, r, pad = preprocess(img_bgr)
+        blob = canvas[:, :, ::-1].astype(np.float32) / 255.0  # BGR→RGB
+        blob = np.ascontiguousarray(np.transpose(blob, (2, 0, 1))[None])
+        x.copy_(torch.from_numpy(blob).to(x.dtype))
+        torch.cuda.synchronize()
+        t1 = time.perf_counter()
+        ok = context.execute_async_v3(stream)
+        torch.cuda.synchronize()
+        if not ok:
+            raise RuntimeError("TensorRT execute_async_v3 返回 False")
+        t2 = time.perf_counter()
+        det = postprocess(y.float().cpu().numpy(), r, pad, img_bgr.shape[:2])
         t3 = time.perf_counter()
         return det, (t1 - t0, t2 - t1, t3 - t2)
 
@@ -276,7 +356,7 @@ def _md_stages(res: dict, label: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--backend", choices=("pt", "onnx"), default="onnx")
+    ap.add_argument("--backend", choices=("pt", "onnx", "engine"), default="onnx")
     ap.add_argument("--weights", default=None, help="默认 onnx 取 deploy/ 下最新，pt 取 E0 best.pt")
     ap.add_argument("--data", default="data/pcb_ind.yaml")
     ap.add_argument("--imgsz", type=int, default=640)
@@ -302,6 +382,13 @@ def main() -> int:
         runner = _make_onnx_runner(weights, args.imgsz, args.conf, args.iou)
         is_staged = True
         label = f"ONNX Runtime · CPU · FP32 · imgsz {args.imgsz}"
+    elif args.backend == "engine":
+        weights = Path(args.weights) if args.weights else REPO_ROOT / f"deploy/e0_baseline_s_s0_{args.imgsz}_fp16.engine"
+        if not weights.exists():
+            raise SystemExit(f"找不到 {weights}，先跑 scripts/16_export.py --engine --half")
+        runner = _make_engine_runner(weights, args.imgsz, args.conf, args.iou)
+        is_staged = True
+        label = f"TensorRT · GPU · FP16 · imgsz {args.imgsz}"
     else:
         weights = Path(args.weights) if args.weights else REPO_ROOT / "runs/e0_baseline_s_s0/weights/best.pt"
         runner = _make_pt_runner(weights, args.imgsz, args.device, args.conf, args.iou)

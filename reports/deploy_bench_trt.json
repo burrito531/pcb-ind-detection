@@ -1,0 +1,43 @@
+{
+  "backend": "engine",
+  "label": "TensorRT · GPU · FP16 · imgsz 640",
+  "weights": "deploy\\e0_baseline_s_s0_640_fp16.engine",
+  "imgsz": 640,
+  "conf": 0.25,
+  "iou": 0.7,
+  "stages": {
+    "n_images": 60,
+    "n_timed": 180,
+    "decode": {
+      "mean": 3.46,
+      "p50": 1.19,
+      "p95": 9.58,
+      "max": 11.28
+    },
+    "preprocess": {
+      "mean": 8.8,
+      "p50": 8.98,
+      "p95": 9.64,
+      "max": 11.52
+    },
+    "inference": {
+      "mean": 4.69,
+      "p50": 4.28,
+      "p95": 7.79,
+      "max": 9.3
+    },
+    "postprocess_nms": {
+      "mean": 1.48,
+      "p50": 1.49,
+      "p95": 1.89,
+      "max": 2.21
+    },
+    "total": {
+      "mean": 18.78,
+      "p50": 16.92,
+      "p95": 26.43,
+      "max": 31.07
+    },
+    "fps_p50": 59.1
+  }
+}

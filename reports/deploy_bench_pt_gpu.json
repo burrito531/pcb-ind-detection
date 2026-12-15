@@ -1,0 +1,28 @@
+{
+  "backend": "pt",
+  "label": "PyTorch · 0 · FP32 · imgsz 640",
+  "weights": "runs\\e0_baseline_s_s0\\weights\\best.pt",
+  "imgsz": 640,
+  "conf": 0.25,
+  "iou": 0.7,
+  "stages": {
+    "n_images": 60,
+    "n_timed": 180,
+    "decode": {
+      "mean": 1.1,
+      "p50": 1.08,
+      "p95": 1.35,
+      "max": 1.59
+    },
+    "preprocess": null,
+    "inference": null,
+    "postprocess_nms": null,
+    "total": {
+      "mean": 25.68,
+      "p50": 25.68,
+      "p95": 29.49,
+      "max": 36.97
+    },
+    "fps_p50": 38.9
+  }
+}

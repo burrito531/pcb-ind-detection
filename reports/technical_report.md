@@ -1,6 +1,6 @@
 # PCB-IND 工业缺陷检测：迁移学习与小目标适配的系统性评估
 
-> 状态：**进行中**。E0（方差基线）、数据审计、E1（微调策略）、E2（输入尺度）、E3（P2 头）、E4（类别不平衡，两条 arm 都已补到 3 seed）、E6（部署计时，CPU 部分）已完成；GPU 端 TensorRT 与 PyTorch 对照待跑。
+> 状态：**进行中**。E0（方差基线）、数据审计、E1（微调策略）、E2（输入尺度）、E3（P2 头）、E4（类别不平衡，两条 arm 都已补到 3 seed）、E6（部署计时，CPU/ONNX + GPU PyTorch + TensorRT FP16 三段）已完成。
 > 本文所有**结论性**数字均来自本仓库的可复现产物（`runs/`、`reports/`）。论文 Table 6 的数值只在 §5.5 与 `docs/PAPER_ALIGNMENT.md` 出现，用途是校准判断与声明不可比，从不与本文数字并列比较。
 > 上游数据集：PCB-IND v4（Yan Hao et al., Scientific Data 2026, DOI 10.1038/s41597-026-07684-4；数据 DOI 10.5281/zenodo.18000850）。
 
@@ -575,9 +575,33 @@ E4b 三 seed 的 `best.pt` 口径 mAP50 = 0.8438 / 0.8128 / 0.8407；mAP50-95 = 
 
 这条也是这个项目里最值得讲的一件事：**指标的分母决定了它有没有意义**，而一个好看的数字往往正好是分母错的那个。
 
-### 6.3 待跑
+### 6.3 GPU 路径：TensorRT FP16 与 PyTorch 对照（2026-12-16 补齐）
 
-TensorRT FP16（需要 GPU，单卡约 1~3 分钟导出）与 PyTorch 路径的对照计时留到 GPU 空闲时一起做；脚本已就位（`16_export.py --engine --half`、`17_bench_deploy.py --backend pt --device 0`）。届时补三档对照表：PyTorch FP32 / ONNX CPU / TensorRT FP16。
+环境：RTX 3060 Laptop 6GB，驱动 576.40，torch 2.13.0+cu126，ultralytics 8.4.124，**TensorRT 10.13.3.9（cu12 版）**。同一批 60 张 val 图、`conf=0.25, iou=0.7, imgsz=640, batch=1`，预热 5 张、重复 3 轮。
+
+**三档对照（端到端，含 imread / letterbox / 推理 / NMS+坐标还原）**
+
+| 后端 | 精度 | 推理段 p50 | 端到端 p50 | 端到端 p95 | 节拍（p50） | 相对上一档 |
+|---|---|---|---|---|---|---|
+| ONNX Runtime · CPU | FP32 | 88.7 ms | **98.6 ms** | 106.5 ms | 10.1 FPS | 基线 |
+| PyTorch · GPU | FP32 | （框架内，拆不开） | **25.7 ms** | 29.5 ms | 38.9 FPS | 3.8× |
+| TensorRT · GPU | **FP16** | **4.3 ms** | **16.9 ms** | 26.4 ms | **59.1 FPS** | 比 PyTorch GPU 快 **1.52×**，比 ONNX CPU 快 **5.8×** |
+
+TensorRT FP16 分段（p50）：解码 1.19 / 预处理（letterbox+归一化+H2D）**8.98** / 推理 **4.28** / NMS+还原 1.49 / 合计 16.92 ms。
+
+**三条要写进结论的东西**
+
+1. **模型越小、流水线越"不像模型"**：TRT 把推理压到 4.3 ms 之后，**预处理+H2D 的 9.0 ms 成了端到端的大头（占 53%）**，解码+NMS 又占 2.7 ms。这时再压模型的收益已经很小，真正的优化对象变成了 resize/letterbox、H2D 拷贝与批处理（batch>1 对静态引擎需重导、且要牺牲单张时延）。这一点只有分段计时才看得到，也是"只报 forward ms"会骗人的地方。
+2. **精度没有明显损失，但要在同一份 val 上对齐着看**：同一 `best.pt` 导出的 FP16 引擎，ultralytics `val(split=val, conf 0.001, iou 0.7)` 口径：PyTorch FP32 **mAP50 0.8184 / mAP50-95 0.6106**，TensorRT FP16 **mAP50 0.8241 / mAP50-95 0.6028**——mAP50 持平（+0.006，在噪声内），mAP50-95 低 0.008（约 0.7σ），P 从 0.797 升到 0.819、R 从 0.784 降到 0.764。属于"框精度略降、置信度略收紧"，**不构成部署否决项**，但它是单次 val 评估（不是 3 seed），只能这么写。
+3. **导出前要过对齐闸门**：ONNX FP32 导出后与 `.pt` 的检测头原始输出逐元素比对（rel 1.94e-6，max abs 1.25e-3，阈值 2e-3），不一致直接拒绝。FP16 引擎没有做逐元素对齐（数值精度不同），改用同 val 的 mAP 对比做兜底验证。
+
+**环境侧踩到并记下的三个坑（都是"版本/格式不报错地坏掉"）**
+
+- **TensorRT 11.5 的 builder 在本机直接段错误**（`rc=139`，EP 自己的 ONNX FP32 也一样，崩在 `build_serialized_network`）：驱动 576.40 配 TRT 11.5(cu13) 不稳。降到 **TRT 10.13 cu12** 后一次成功，导出耗时 **363 s**，引擎 23.9 MB。
+- **ultralytics 8.4.x 的 `.engine` 不是裸 TensorRT plan**：文件开头是 4 字节长度 + JSON 元数据（names/imgsz/args），直接 `deserialize_cuda_engine` 会报 `header.magicTag == rt::PlanMagicTag::kPLAN_MAGIC_TAG failed (732 != 1953657958)`；自写推理要先读元数据再读 plan（脚本里已处理）。
+- **`model.export(format="engine")` 会顺带 pip 装 `nvidia-modelopt`**——今晚第一次跑时它还尝试联网自动升级依赖；离线环境要提前装好。
+
+**已知限制**：TensorRT 引擎与 GPU/驱动/TRT 版本绑定（换机器必须重导）；单张 batch 的静态引擎无法吃 batch>1 的吞吐收益（多图吞吐需要用 dynamic batch 重导，未做）；计时只测了这一台笔记本。
 
 ---
 
@@ -586,7 +610,7 @@ TensorRT FP16（需要 GPU，单卡约 1~3 分钟导出）与 PyTorch 路径的�
 **统计与设计**
 
 1. **验证集只有 478 张**：2σ = 0.020（mAP@0.5）意味着只有较大改动才能被检出；分类别更紧——`open` 只有 17 个框、`stain` 39、`spurious_copper` 41，可分辨最小差分别是 0.35 / 0.28 / 0.28（§5.4.1）。**这几类上的任何结论都只能是线索。**
-2. **除 E0 外几乎都是单 seed**：E1a/E1b/E1c/E2/E3/E4a/E4b 各 1 seed，判据借用 E0 的 σ。E4b 已出现"两种口径打架"（§5.4.2）：日志口径 +2.8σ、本仓库口径 +1.6σ。**在 E4b 补满 3 seed 之前，它的结论是"未确认"。**
+2. **除 E0 与 E4b 外都是单 seed**：E1a/E1b/E1c/E2/E3/E4a 各 1 seed，判据借用 E0 的 σ。E4b 补满 3 seed 后把“口径打架、未确认”变成了“**不显著**”（§5.4.2）——单 seed 的 +2.8σ 是假的。
 3. **两个口径不可混用**：训练日志（末轮、ultralytics 匹配）与本仓库 `05_analyze.py`（`best.pt`、一对一匹配）在 E0 上差 0.0094、在 E4b 上差 0.0158。所有表都标了口径；跨实验比较必须同口径。
 4. **预注册不是仪式**：E3 零条完全命中、E4 第 1 条被推翻。价值在于"预测写死在前、核对表公开"，而不是预测准确率。
 
@@ -606,7 +630,7 @@ TensorRT FP16（需要 GPU，单卡约 1~3 分钟导出）与 PyTorch 路径的�
 
 **尚未做的**
 
-13. **E4b 的 3 seed**（进行中）；E6 的 TensorRT FP16 与 PyTorch 对照计时；Gradio demo；一个真正带**误报与转人工阈值**的端到端界面。
+13. **未做的验证**：跨批次/跨产线泛化；TensorRT dynamic batch 的吞吐测试；论文协议的完整复现（R1）；以及与官方论文同框对比（只在 §5.5 声明关系）。Gradio demo（`app/demo.py`）与端到端双阈值界面已具备，但只在 CPU 上做过冒烟，未做压力测试。
 
 ## 8. 复现
 

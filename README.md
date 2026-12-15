@@ -184,7 +184,7 @@ pcb-ind-detection/
 | E4a | 类别不平衡 · 图片级过采样（13.5:1 → 3.1:1） | ✅ 1 seed | **无效**：mAP50 0.8131（−1.9σ）、mAP50-95 −2.5σ；scratch 0.934→0.877，见 §5.4.2 |
 | E4b | 类别不平衡 · cls BCE 按 1/√freq 加权 | ✅ 3 seed | **不显著**：mAP50 0.8460 ± 0.0159（+1.4σ）/ 本仓库 0.8324 ± 0.0171（+0.7σ）；补 seed 把单 seed 的“+2.8σ”打回原形，见 §5.4.2 |
 | E5 | 异构架构对照（RT-DETR-l） | ⬜ 可选，优先级最低 | — |
-| E6 | ONNX/TensorRT + 端到端分段计时 | 🟡 ONNX/CPU 已量，TensorRT 待跑 | ONNX 36.2 MB、与 `.pt` 相对误差 1.9e-6；CPU 端到端 p50 **98 ms/张**（推理占 90.5%，预处理+NMS 占 9.5%）；τ 表见 `reports/deploy_bench.md`，图 `figures/deploy_curve.png`，见 §6 |
+| E6 | ONNX/TensorRT + 端到端分段计时 | ✅ CPU/ONNX + GPU PyTorch + TensorRT FP16 | 端到端 p50：ONNX CPU 98.6 ms / PyTorch GPU FP32 25.7 ms / **TensorRT FP16 16.9 ms（59.1 FPS）**；FP16 推理只占 4.3 ms、预处理+H2D 反成大头 9.0 ms；val mAP50 0.8184→0.8241、mAP50-95 0.6106→0.6028；τ 表见 `reports/deploy_bench.md`，图 `figures/deploy_curve.png`，见 §6 |
 
 显著性规则：**任何改动，提升小于 2σ（E0 测得的 seed 间标准差）一律判为不显著。**
 
