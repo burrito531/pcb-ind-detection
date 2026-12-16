@@ -26,6 +26,7 @@ code { font-family: monospace; font-size: 8.2pt; background: #f3f5f8; padding: 0
 pre { font-family: monospace; font-size: 8pt; background: #f6f8fa; padding: 4pt; border-left: 2pt solid #8aa4c8; white-space: pre-wrap; }
 blockquote { margin: 3pt 0 3pt 6pt; padding-left: 6pt; border-left: 2pt solid #8aa4c8; color: #333; }
 hr { border: none; border-top: 0.6pt solid #ccc; margin: 8pt 0; }
+img { max-width: 100%; }
 """
 
 
@@ -39,10 +40,13 @@ def main() -> None:
     import pymupdf
 
     md = (ROOT / args.md).read_text(encoding="utf-8")
+    # 图片 src 改为相对仓库根（archive 根）的路径，否则 Story 找不到图、只能渲染成 [image]
+    md = md.replace("](../figures/", "](figures/")
     body = markdown.markdown(md, extensions=["tables", "fenced_code", "sane_lists", "nl2br"])
     html = f"<html><body>{body}</body></html>"
 
-    story = pymupdf.Story(html=html, user_css=CSS)
+    archive = pymupdf.Archive(str(ROOT))
+    story = pymupdf.Story(html=html, user_css=CSS, archive=archive)
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     writer = pymupdf.DocumentWriter(str(out))
