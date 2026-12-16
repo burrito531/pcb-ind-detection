@@ -1,0 +1,135 @@
+{
+  "weights": "runs\\e0_baseline_s_s0\\weights\\best.pt",
+  "imgsz": 640,
+  "fp16": true,
+  "tensorrt": "10.13.3.9.post1",
+  "n_images": 60,
+  "repeats": 3,
+  "engine": "deploy\\e0_baseline_s_s0_640_dynamic_fp16.engine",
+  "onnx": "deploy\\e0_baseline_s_s0_640_dynamic.onnx",
+  "alignment": {
+    "batch_1": {
+      "shape": [
+        1,
+        12,
+        8400
+      ],
+      "max_abs_diff": 0.001251220703125,
+      "rel": 1.9391140878246494e-06
+    },
+    "batch_4": {
+      "shape": [
+        4,
+        12,
+        8400
+      ],
+      "max_abs_diff": 0.001312255859375,
+      "rel": 2.0324110000133254e-06
+    }
+  },
+  "results": {
+    "1": {
+      "batch": 1,
+      "n_batches": 180,
+      "pre_ms": 10.343099998863181,
+      "infer_ms_h2d_inf_d2h": 6.210900002770359,
+      "nms_ms": 1.3983499993628357,
+      "batch_total_p50_ms": 17.9025500001444,
+      "batch_total_p95_ms": 21.255649999875455,
+      "per_image_p50_ms": 17.9025500001444,
+      "throughput_fps": 55.85796436775398,
+      "out_shape": [
+        1,
+        12,
+        8400
+      ],
+      "n_det_sample": [
+        1
+      ]
+    },
+    "2": {
+      "batch": 2,
+      "n_batches": 90,
+      "pre_ms": 20.618399998056702,
+      "infer_ms_h2d_inf_d2h": 10.37009999708971,
+      "nms_ms": 2.2040000003471505,
+      "batch_total_p50_ms": 33.240950000617886,
+      "batch_total_p95_ms": 35.864329998366884,
+      "per_image_p50_ms": 16.620475000308943,
+      "throughput_fps": 60.1667521524753,
+      "out_shape": [
+        2,
+        12,
+        8400
+      ],
+      "n_det_sample": [
+        2,
+        1
+      ]
+    },
+    "4": {
+      "batch": 4,
+      "n_batches": 45,
+      "pre_ms": 40.81180000503082,
+      "infer_ms_h2d_inf_d2h": 14.456600001722109,
+      "nms_ms": 3.489299997454509,
+      "batch_total_p50_ms": 59.989800000039395,
+      "batch_total_p95_ms": 64.30038000107743,
+      "per_image_p50_ms": 14.997450000009849,
+      "throughput_fps": 66.67800192695047,
+      "out_shape": [
+        4,
+        12,
+        8400
+      ],
+      "n_det_sample": [
+        0,
+        1,
+        2
+      ]
+    },
+    "8": {
+      "batch": 8,
+      "n_batches": 21,
+      "pre_ms": 81.62939999601804,
+      "infer_ms_h2d_inf_d2h": 28.46720000525238,
+      "nms_ms": 6.5268999969703145,
+      "batch_total_p50_ms": 116.81649999809451,
+      "batch_total_p95_ms": 121.53119999857154,
+      "per_image_p50_ms": 14.602062499761814,
+      "throughput_fps": 68.48347622237007,
+      "out_shape": [
+        8,
+        12,
+        8400
+      ],
+      "n_det_sample": [
+        1,
+        1,
+        1
+      ]
+    },
+    "16": {
+      "batch": 16,
+      "n_batches": 9,
+      "pre_ms": 162.77339999942342,
+      "infer_ms_h2d_inf_d2h": 56.807499997376,
+      "nms_ms": 11.125799996079877,
+      "batch_total_p50_ms": 231.39059999812162,
+      "batch_total_p95_ms": 234.78809999796795,
+      "per_image_p50_ms": 14.461912499882601,
+      "throughput_fps": 69.14714772393471,
+      "out_shape": [
+        16,
+        12,
+        8400
+      ],
+      "n_det_sample": [
+        2,
+        1,
+        4
+      ]
+    }
+  },
+  "json": "reports/dynamic_batch.json"
+}

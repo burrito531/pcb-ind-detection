@@ -1,0 +1,12 @@
+extends: base.yaml
+exp: E8
+desc: "强颜色增广（论文建议）：hsv_h 0.015 / hsv_s 0.7 / hsv_v 0.4，其余完全同 E0。改的是数据增广不是结构/优化器"
+model: yolo11s.pt
+train:
+  epochs: 100
+  # E0 是 hsv_h 0.0 / hsv_s 0.3 / hsv_v 0.3；这里是数据集论文建议的"强颜色增广"取值。
+  # 动机见 technical_report §5.8：残余误差主因是 stain/open/spurious 等颜色/对比度相关弱类，
+  # 颜色增广是目前唯一没验证的"数据层"杠杆（训练策略/尺度/结构/不平衡/二阶段复判均已证伪或无效）。
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4

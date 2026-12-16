@@ -1216,6 +1216,29 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 
 ---
 
+## 2026-12-16（周三）23:40–23:55 · 计划外：dynamic batch 吞吐 + E8 起跑
+
+### 做了什么
+- 用户选的两个可选项：**dynamic batch 吞吐**（轻，先做）与 **E8 强颜色增广**（重，挂夜）。跨产线只写进局限。
+- dynamic batch：同一 `best.pt` 重导动态 ONNX（`dynamic=True`）+ 动态 FP16 TensorRT 引擎（profile min1/opt8/max16，裸 plan，不经过 ultralytics 的 JSON 元数据头），bench 脚本支持 5 档 batch、分段计时、对齐闸门（batch=1/4）。
+- E8：新建 `configs/e8_strong_color.yaml`（只改 `hsv_h 0.015 / hsv_s 0.7 / hsv_v 0.4`，其余逐项同 E0），**跑之前**把 §5.8 预注册（4 条预测 + 判据 + 不做 test/不加 arm）写进技术报告，再启动 3 seed。
+
+### 实测数字
+- 动态 ONNX 36.5 MB，对齐 batch=1/4 均通过（rel 1.9e-6 / 2.0e-6）；动态 FP16 engine 23.8 MB，build 348.1 s（TRT 10.13.3.9.post1）。
+- batch 1→16：每张 p50 **17.90→14.46 ms（−19%）**、吞吐 **55.9→69.1 张/秒（+24%）**；推理段每张 6.21→3.55 ms（1.75×）；batch≥4 起 CPU 预处理+NMS 占每张 **70%**。
+- E8：`13_check_model.py` 11 个 config 全通过；dry-run 确认 img 640 / batch 8 / AdamW lr0 0.000833 / 三 HSV 生效；23:41 起跑，日志 `runs_e8.log`（3 seed，预计次日 ~10:00 结束）。
+
+### 产出
+`scripts/26_bench_dynamic_batch.py`、`scripts/27_fig_dynamic.py`、`figures/dynamic_batch.png`、`reports/dynamic_batch.md/.json`、`reports/deploy_meta_dynamic.json`、`configs/e8_strong_color.yaml`、`reports/technical_report.md`（§5.8 预注册 + §6.4 结果 + 头部状态）。
+
+### 和计划的偏差
+- 原以为"batch 开大就能把吞吐拉起来"，实测只 +24% 就到顶：批处理摊薄的是推理（6.2→3.5 ms/张），摊不薄的是单线程 CPU 预处理（10.2 ms/张）——**与 §6.3"预处理占 53%"是同一个瓶颈**，只是换了个视角再验一遍。
+- 动态引擎 build 348 s，与静态 363 s 同量级；导出+构建+5 档 bench 共约 12 分钟，与原估 15 分钟接近。
+
+### 遗留
+- E8 三 seed 跑完后的早间交接（读 `reports/e8_strong_color.csv`、对比 E0 2σ、逐条核对预注册、3 seed CPU 分析、更新报告/README/RESUME/DEVLOG、提交）。
+
+
 ## 模板（下次照抄）
 
 ```
