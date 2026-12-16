@@ -1173,6 +1173,49 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 
 ---
 
+## 2026-12-16（周三）23:16 · 一次性 test 复核（交付口径）
+
+### 做了什么
+
+- 按用户要求，把封存到最后的 test 划分（478 图 / 547 框）用一次：`scripts/25_test_eval.py` 跑 ultralytics `model.val(..., split="test")`，对象是 E0-s0 `best.pt`（PyTorch FP32）与 `deploy/e0_baseline_s_s0_640_fp16.engine`（TensorRT FP16）；同时用 `scripts/05_analyze.py --run runs/e0_baseline_s_s0 --split test` 在本仓库一对一口径下复核一次。
+
+### 实测数字
+
+| 口径 / 模型 | 划分 | mAP50 | mAP50-95 | P | R |
+|---|---|---|---|---|---|
+| ultralytics · PT FP32 | val | 0.8184 | 0.6106 | 0.797 | 0.784 |
+| ultralytics · TRT FP16 | val | 0.8241 | 0.6028 | 0.819 | 0.764 |
+| **ultralytics · PT FP32** | **test** | **0.7164** | **0.5164** | **0.779** | **0.639** |
+| **ultralytics · TRT FP16** | **test** | **0.7241** | **0.5296** | **0.765** | **0.669** |
+| 本仓库一对一 · best.pt | val | 0.8072 | 0.5914 | — | — |
+| **本仓库一对一 · best.pt** | **test** | **0.7089** | **0.5204** | — | — |
+
+- test 一对一：preds 3304、gt 547；bootstrap 95% CI mAP50 [0.660, 0.764]、mAP50-95 [0.484, 0.568]。
+- test 分类别 AP50：missing 0.871 / burr 0.868 / scratch 0.859 / short 0.770 / mouse 0.751 / spurious 0.576 / open 0.525 / stain 0.451（顺序与 val 一致）。
+- test 分桶 AP50（全部类别）：tiny 0.654 / small 0.541 / medium 0.416 / large 0.349；只用样本≥10 类别则 0.798 / 0.700 / 0.581 / 0.528。**"越小越难"不成立、large 最低两条结论在 test 复现。**
+- 误报三分（conf≥0.25）：背景 92 / 定位 33 / 类别混淆 64。
+- val 偏乐观约 0.10（A 口径 0.8184→0.7164；B 口径 0.8072→0.7089）。解释：分类别普降；test 类别构成更难（stain GT 占比 9.5% vs 6.1%，missing 24.1% vs 34.2%）；test 平均亮度 64.9 vs 70.4。
+
+### 产出
+
+- `reports/test_final_eval.md/.json`、`reports/analysis_e0_baseline_s_s0_test.md/.json`
+- `reports/technical_report.md` 新增 **§5.7 一次性 test 复核**；§5 矩阵加 T1 行；§7 局限第 12 条更新；头部状态改 v1.1；`docs/PAPER_ALIGNMENT.md` 更新"划分已对齐、剩五处不同"与"同 test 我们 0.716 vs 论文 0.750、差距不可归因"；`docs/RESUME.md` ①②⑥、红线表、Q14；`docs/CHECKLIST.md` v1.1；重导 `reports/technical_report.pdf`；tag `v1.1`。
+
+### 和计划的偏差 / 教训
+
+1. **val 0.832 不能当交付数字。** 之前所有文档报的都是 val；test 复核后偏低约 0.10（10 个点），这是本轮最有价值的发现之一——留一个从未用于选择的 test 划分是必要的。所有消融结论是 val 内的相对比较（同一划分、同一 2σ 门槛），不受影响；但对外绝对数字必须报 test。
+2. **FP16 在两个划分上方向相反**（val −0.008、test +0.013，mAP50-95）→ 是噪声，不是系统损失；结论写"可接受"，而不是"无损"。
+3. **R1（论文协议复现）的 test 名额作废**：test 已在这次使用了，按"只评估一次"的规则不再用它做 R1。
+4. 与论文同划分后：论文 YOLO11n 0.750/0.543 vs 我们 s 0.716/0.516（模型、epochs、optimizer、batch、copy_paste 五处仍不同）——仍不能归因；但"我们更大却更低"说明论文协议里 300ep/copy_paste 等可能比模型档位更关键，这条只是待验证假设。
+
+### 遗留
+
+- ✅ test 一次性复核 + 文档同步 + PDF + tag v1.1
+- ⬜ （可选）E8 强颜色增广；dynamic batch 吞吐；跨产线泛化
+- ⬜ （可选）按"补 seed 推翻单 seed"的方法，评估是否需要在 test 上补 seed（按"只评估一次"规则不做）
+
+---
+
 ## 模板（下次照抄）
 
 ```

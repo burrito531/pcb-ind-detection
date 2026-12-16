@@ -1,7 +1,7 @@
 # PCB-IND 工业缺陷检测：迁移学习与小目标适配的系统性评估
 
-> 状态：**已归档（v1.0）**。E0（方差基线）、数据审计、E1（微调策略）、E2（输入尺度）、E3（P2 头）、E4（类别不平衡，两条 arm 都已补到 3 seed）、E6（部署计时，CPU/ONNX + GPU PyTorch + TensorRT FP16 三段）、E7（二阶段 ROI 复判）均已完成；E8（强颜色增广）与 R1（论文协议复现）未做，见 §7。
-> 本文所有**结论性**数字均来自本仓库的可复现产物（`runs/`、`reports/`）。论文 Table 6 的数值只在 §5.5 与 `docs/PAPER_ALIGNMENT.md` 出现，用途是校准判断与声明不可比，从不与本文数字并列比较。
+> 状态：**已归档（v1.1）**。E0（方差基线）、数据审计、E1（微调策略）、E2（输入尺度）、E3（P2 头）、E4（类别不平衡，两条 arm 都已补到 3 seed）、E6（部署计时，CPU/ONNX + GPU PyTorch + TensorRT FP16 三段）、E7（二阶段 ROI 复判）均已完成；**2026-12-16 对最终交付模型执行了一次性 test 复核（§5.7）**。E8（强颜色增广）与 R1（论文协议复现，test 名额已用于一次性复核，故不再做）未做，见 §7。
+> 本文所有**结论性**数字均来自本仓库的可复现产物（`runs/`、`reports/`）。论文 Table 6 的数值只在 §5.5、§5.7 与 `docs/PAPER_ALIGNMENT.md` 出现，且引用时必须带协议限定，不与本文数字并列比较。**§0~§5.6 的 mAP 均为 val 划分数字（开发期口径）；最终交付数字是 §5.7 的 test 一次性复核（0.7164 / 0.5164，ultralytics 口径）。**
 > 上游数据集：PCB-IND v4（Yan Hao et al., Scientific Data 2026, DOI 10.1038/s41597-026-07684-4；数据 DOI 10.5281/zenodo.18000850）。
 
 ---
@@ -183,8 +183,9 @@ large 桶最低，但它的 135 个框里 89 个是 scratch、17 个 stain——
 | E4b | 类别不平衡：类别加权 BCE（w∝1/√freq） | cls 分支 BCE | ✅ 3 seed | **0.8460 ± 0.0159（+1.4σ）** | **补 seed 后不显著**；两个口径一致判无效，见 §5.4.2 |
 | E6 | 部署计时 | ONNX / TensorRT FP16 | ✅ | | 端到端 p50 16.9 ms（TRT FP16，59.1 FPS），见 §6 |
 | E7 | 混淆对专项：二阶段 ROI 复判 | ResNet18 160px 裁块 | ✅ 1 seed | **V1 −0.0486（变差）** | 预注册 2/3 条被推翻；单框放大不解决类别混淆，见 §5.6 |
+| T1 | 最终交付模型一次性 test 复核 | E0-s0 best.pt（PT FP32 / TRT FP16） | ✅ 仅此一次 | **0.7164 / 0.5164**（ultralytics 口径）；一对一口径 0.7089 / 0.5204 | **val 0.832 偏乐观约 0.10**，交付数字应报 test，见 §5.7 |
 
-每个实验的判定规则：与 E0 或对应参照比，**提升 ≥ 2σ 才算有效**；同时必须报告分桶与分类别结果，避免"整体涨、少数类跌"被平均掉。
+每个实验的判定规则：与 E0 或对应参照比，**提升 ≥ 2σ 才算有效**；同时必须报告分桶与分类别结果，避免"整体涨、少数类跌"被平均掉。表中 E0~E7 全部是 **val 划分**内比较；test 只在 T1 用一次。
 
 ### 5.1 E2：输入尺度（320 / 640 / 960）
 
@@ -583,6 +584,42 @@ E4b 三 seed 的 `best.pt` 口径 mAP50 = 0.8438 / 0.8128 / 0.8407；mAP50-95 = 
 **限制**：①分类器只在 GT 框裁块上训练/验证，应用时是预测框（有定位误差），训练-推理分布不一致；②单 seed、单划分（val），没有 test；③未做配对 bootstrap 差值区间，"超出 CI 半宽"是粗判；④分类器只训练了 25 epoch，val acc 在 0.82~0.833 之间早饱和，未做更强正则/数据增广，但这只会把结论方向强化——要超过 0.85 才可能打平，而该任务本身 `stain`/`spurious` 可分辨最小差是 0.28/0.28。
 
 ![E7 二阶段 ROI 复判：分类器分类别准确率与三变体对照](../figures/e7_rescore.png)
+### 5.7 一次性 test 复核（2026-12-16 23:16，交付模型：E0-s0 best.pt + TensorRT FP16）
+
+**规则**：test 划分（478 图 / 547 框）全项目只评估这一次，不用于任何选择、不据它调参。`scripts/25_test_eval.py`（ultralytics 口径，conf 0.001、iou 0.7、imgsz 640、batch 1）与 `scripts/05_analyze.py --split test`（本仓库一对一口径）各跑一次。
+
+**A. ultralytics 口径（与训练日志、论文同协议）**
+
+| 模型 | 划分 | mAP@0.5 | mAP@0.5:0.95 | P | R |
+|---|---|---|---|---|---|
+| PyTorch FP32 | val（参照） | 0.8184 | 0.6106 | 0.797 | 0.784 |
+| TensorRT FP16 | val（参照） | 0.8241 | 0.6028 | 0.819 | 0.764 |
+| **PyTorch FP32** | **test** | **0.7164** | **0.5164** | **0.779** | **0.639** |
+| **TensorRT FP16** | **test** | **0.7241** | **0.5296** | **0.765** | **0.669** |
+
+**B. 本仓库一对一口径**：best.pt 在 val 上 0.8072 / 0.5914，在 test 上 **0.7089 / 0.5204**（bootstrap 95% CI mAP@0.5 = [0.660, 0.764]，半宽 ±0.052）。
+
+分类别 AP50（test，B 口径，括号为 GT 数）：missing_copper 0.871 (132)、copper_burr 0.868 (76)、scratch 0.859 (92)、short 0.770 (47)、mouse_bite 0.751 (91)、spurious_copper 0.576 (43)、open 0.525 (14)、stain 0.451 (52)。**与 val 同一顺序**：stain、open、spurious_copper 仍是最差三类。
+
+分桶 AP50（test，全部类别 / 只算样本≥10 类别）：tiny 0.654 / 0.798；small 0.541 / 0.700；medium 0.416 / 0.581；large 0.349 / 0.528 —— "越小越难"不成立、大目标桶最低，这两条在 test 上复现。
+
+误报三分（conf≥0.25，test）：背景 92 / 定位 33 / 类别混淆 64（合计 189）。
+
+**val 比 test 高约 0.10，为什么**（只解释，不做事后调参）：
+1. **分类别普降，不是某一类坏了**：stain 0.635→0.461、open 0.783→0.431、scratch 0.952→0.865、spurious 0.694→0.618、short 0.841→0.797、mouse_bite 0.841→0.771、missing 0.910→0.882、burr 0.891→0.906（ultralytics 口径 val→test）。
+2. **test 类别构成更难**：test 里 stain 占 GT 的 9.5%（val 6.1%）、scratch 16.8%（val 14.3%），而相对容易的 missing_copper 只占 24.1%（val 34.2%）。
+3. **test 略暗**：平均亮度 64.9 vs val 70.4（各 200 张，L 通道均值），低对比度的 stain/open 受影响更大。
+4. 补充观察：val 与 test 的最高频板号不同（val 里 6581 有 105 张、test 里 6334 有 114 张）；板号前缀跨划分有重叠（train∩val 54、train∩test 63、val∩test 8 个），说明前缀更像批次号而非唯一板号，**不能据此判断泄漏或域偏移**。
+
+**这改变了什么、没改变什么**：
+- **改变的是绝对口径。** 交付数字应报 test：**0.7164 / 0.5164**（ultralytics 口径）或 **0.7089 / 0.5204**（一对一）。**val 的 0.8320 ± 0.0099 是开发期基线，不能当交付性能。** §0~§5.6 以 val 报的数字保留，但都属 val。
+- **没改变的是相对结论。** 每个消融都在同一 val 划分内比较、用同一套 2σ 门槛，test 没有参与任何选择，因此"哪个改动有用/有害"的判断不变；要提醒的是 test 的 CI 半宽（±0.052）比 val 的 σ（±0.010）宽 5 倍，真要在 test 上判一个改动需要更大样本量。
+- **FP16 在 test 上可接受。** val 上 TRT 比 PT 低 0.008（mAP@0.5:0.95），test 上高 0.013 —— 方向翻转，是噪声而非系统性损失。
+
+**与论文同划分后的唯一合法比较**：论文 YOLO11n 在 test 上 0.750 / 0.543（300 epoch、SGD、batch 32、copy_paste 0.5）；我们 YOLO11s 在 test 上 0.716 / 0.516（100 epoch、AdamW、batch 8、无 copy_paste）。划分已对上，**我们更低**；但模型档位、epochs、optimizer、batch、copy_paste 五处仍不同，差距不可归因。**不能写"超越论文"，也不能由这个数字推出"论文配置更好"**（没做过单变量对照）。R1 的 test 名额已被这次复核用掉，不再做。
+
+`reports/test_final_eval.md/.json`、`reports/analysis_e0_baseline_s_s0_test.md/.json`。
+
 
 ## 6. 部署口径（E6：三段均已完成）
 
@@ -678,7 +715,7 @@ TensorRT FP16 分段（p50）：解码 1.19 / 预处理（letterbox+归一化+H2
 
 10. **上游标注噪声**：6 处跳帧漏标（全在 train，§1.3），scratch 存在"框住整片区域"的松框协议，会压低其 AP；不改数据集，因为要与官方版本可比。
 11. **未验证的泛化**：所有指标来自同批次采集的 val/test，跨产线、跨批次未测。
-12. **没有与论文直接对齐的复现**：官方协议（test split / 300 epoch / SGD / batch 32 / copy_paste 0.5 / YOLO11n）我们没有重跑，R1 需要 9.5 h 且会吃掉唯一一次 test 复核机会（§5.5、`docs/PAPER_ALIGNMENT.md`）。
+12. **没有与论文直接对齐的复现**：官方协议（300 epoch / SGD / batch 32 / copy_paste 0.5 / YOLO11n）我们没有重跑；test 一次性复核已于 2026-12-16 用于交付模型与 TRT FP16（§5.7），R1 不再做（§5.5、`docs/PAPER_ALIGNMENT.md`）。另：**所有 val 数字比 test 乐观约 0.10**（§5.7），跨项目引用本项目性能时必须用 test 口径。
 
 **尚未做的**
 
@@ -719,6 +756,8 @@ python scripts/09_probe_batch.py --config e2_scale_960 --batch 4
 | `reports/label_noise.md` | 6 处漏标的完整证据链与影响评估 |
 | `reports/e0_baseline_s.csv` / `.json` | E0 逐 seed 指标与均值±σ |
 | `reports/analysis_e0_baseline_s_s0_val.md` | 分桶、分类别、混淆矩阵、误报归因、τ 曲线 |
+| `reports/analysis_e0_baseline_s_s0_test.md` | 一手 test 复核（一对一匹配口径）、分类别 CI、分桶、混淆矩阵 |
+| `reports/test_final_eval.md` | 一次性 test 评估：PT FP32 与 TRT FP16 的 val/test 对照（ultralytics 口径） |
 | `figures/curves.png` | 3 seed 训练曲线 + ±1σ 带 |
 | `figures/per_class_ap.png` | 分类别 AP |
 | `figures/class_by_bucket.png` | 类别 × 尺寸桶热图 |
