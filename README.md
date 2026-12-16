@@ -188,8 +188,9 @@ pcb-ind-detection/
 | E5 | 异构架构对照（RT-DETR-l） | ⬜ 可选，优先级最低 | — |
 | E6 | ONNX/TensorRT + 端到端分段计时 | ✅ CPU/ONNX + GPU PyTorch + TensorRT FP16 | 端到端 p50：ONNX CPU 98.6 ms / PyTorch GPU FP32 25.7 ms / **TensorRT FP16 16.9 ms（59.1 FPS）**；FP16 推理只占 4.3 ms、预处理+H2D 反成大头 9.0 ms；val mAP50 0.8184→0.8241、mAP50-95 0.6106→0.6028；τ 表见 `reports/deploy_bench.md`，图 `figures/deploy_curve.png`，见 §6 |
 | E7 | 混淆对专项 · 二阶段 ROI 复判（ResNet18 @160px 裁块） | ✅ 1 seed | **单框局部放大不解决类别混淆**：分类器 val acc 0.833（stain 0.595 / open 0.571 最差），复判三变体全部变差——V1 **−0.049**、V2 −0.057、V3 −0.018（基线 0.8072）；预注册 4 条预测 2 命中 2 推翻，见 §5.6 |
+| **T1** | **一次性 test 复核（交付口径，E0-s0 best.pt）** | ✅ 仅此一次 | **test mAP50 0.7164 / mAP50-95 0.5164**（ultralytics 口径；本仓库一对一口径 0.7089 / 0.5204）；TRT FP16 0.7241 / 0.5296；**val 0.832 偏乐观约 0.10**，交付只报 test。val 与 test 间差异来自分类别普降 + test 构成更难 + 略暗，见 §5.7 |
 | E8 | 强颜色增广（论文建议，`hsv_h 0.015/s 0.7/v 0.4`） | ⬜ 候选，未做 | — |
-| R1 | 论文协议复现（YOLO11n @640 300ep SGD batch32 copy_paste 0.5） | ⬜ 候选，未做（9.5 h，需占用唯一一次 test 复核） | — |
+| R1 | 论文协议复现（YOLO11n @640 300ep SGD batch32 copy_paste 0.5） | ⬜ 候选，未做（test 名额已被 T1 用掉，不再做） | — |
 
 显著性规则：**任何改动，提升小于 2σ（E0 测得的 seed 间标准差）一律判为不显著。**
 
