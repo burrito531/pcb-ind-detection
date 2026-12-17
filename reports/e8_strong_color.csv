@@ -1,0 +1,4 @@
+config,epochs_run,exp,mAP50,mAP50_95,precision,recall,save_dir,seed
+e8_strong_color,100.0,E8,0.83598,0.62586,0.81369,0.78677,D:\dsh-work\work\pcb-ind-detection\runs\e8_strong_color_s0,0
+e8_strong_color,100.0,E8,0.8307,0.59818,0.81251,0.75012,D:\dsh-work\work\pcb-ind-detection\runs\e8_strong_color_s1,1
+e8_strong_color,100.0,E8,0.85502,0.62335,0.80773,0.79674,D:\dsh-work\work\pcb-ind-detection\runs\e8_strong_color_s2,2

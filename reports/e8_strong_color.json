@@ -1,0 +1,50 @@
+{
+  "summary": {
+    "exp": "E8",
+    "config": "e8_strong_color",
+    "n_seeds": 3,
+    "mAP50": 0.8405666666666667,
+    "mAP50_std": 0.01279233103595016,
+    "mAP50_95": 0.6157966666666667,
+    "mAP50_95_std": 0.015308012063404312,
+    "precision": 0.81131,
+    "precision_std": 0.003156010139400726,
+    "recall": 0.7778766666666667,
+    "recall_std": 0.02454943244422023
+  },
+  "runs": [
+    {
+      "config": "e8_strong_color",
+      "epochs_run": "100.0",
+      "exp": "E8",
+      "mAP50": "0.83598",
+      "mAP50_95": "0.62586",
+      "precision": "0.81369",
+      "recall": "0.78677",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e8_strong_color_s0",
+      "seed": "0"
+    },
+    {
+      "config": "e8_strong_color",
+      "epochs_run": "100.0",
+      "exp": "E8",
+      "mAP50": "0.8307",
+      "mAP50_95": "0.59818",
+      "precision": "0.81251",
+      "recall": "0.75012",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e8_strong_color_s1",
+      "seed": "1"
+    },
+    {
+      "exp": "E8",
+      "config": "e8_strong_color",
+      "seed": "2",
+      "save_dir": "D:\\dsh-work\\work\\pcb-ind-detection\\runs\\e8_strong_color_s2",
+      "precision": "0.80773",
+      "recall": "0.79674",
+      "mAP50": "0.85502",
+      "mAP50_95": "0.62335",
+      "epochs_run": "100.0"
+    }
+  ]
+}
