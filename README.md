@@ -4,9 +4,7 @@
 > 同时这是一个**可复现的迁移学习实验台**：所有改动都有 3-seed 方差基线和对照实验支撑。
 >
 > 📖 看不懂 E0 / seed / 2σ / mAP@0.5:0.95 / P2 头 / τ 这些词 → 先看 [`docs/GLOSSARY.md`](docs/GLOSSARY.md)（每条都带代码行号）。
-> 🧾 简历与面试口径（全部用本仓库实测数字）→ [`docs/RESUME.md`](docs/RESUME.md)。
 > 📄 与官方论文基线（Scientific Data 2026, Table 6）的对齐关系与"为什么不能直接比" → [`docs/PAPER_ALIGNMENT.md`](docs/PAPER_ALIGNMENT.md)。
-> ✅ 项目收尾清单（能写 / 不能写 / 交付物索引）→ [`docs/CHECKLIST.md`](docs/CHECKLIST.md)。
 
 ---
 
@@ -165,7 +163,8 @@ pcb-ind-detection/
 ├── scripts/                  # 可执行入口，编号即执行顺序
 ├── configs/                  # 每个实验一份 yaml
 ├── docs/GLOSSARY.md          # 术语表：E0/seed/2σ/P/R/mAP/lr0/P2头/τ… 附代码行号
-├── docs/CHECKLIST.md         # 收尾清单：能写 / 不能写 / 交付物索引
+├── docs/PAPER_ALIGNMENT.md   # 与官方论文基线的对齐与不可比声明
+├── LICENSE                   # 代码许可（MIT）
 ├── reports/                  # 审计报告、实验总表、图表
 └── runs/                     # 训练输出（gitignore）
 ```
@@ -219,11 +218,24 @@ pcb-ind-detection/
 
 ---
 
-## 7. 引用
+## 7. 许可与引用
+
+- **本仓库代码**（`src/`、`scripts/`、`configs/`、`reports/`、`docs/` 等）：MIT License，见 [`LICENSE`](LICENSE)。
+- **PCB-IND 数据集**（图像与标注，未随本仓库分发）：**CC BY 4.0**，由福建技术师范学院 Yan Hao 等发布。使用时须同时引用数据集论文与 Zenodo 记录，并保留 CC BY 4.0 的署名要求。
+- `reports/`、`figures/`、`docs/` 中的数字与图表为本仓库自行复现的产物；`deploy/` 下的模型文件与 `runs/` 训练产物不纳入版本控制。
+
+数据集引用：
 
 ```
 Yan, Hao. PCB-IND: Industrial Printed Circuit Board Surface Defect Dataset for Object Detection.
 Zenodo. https://doi.org/10.5281/zenodo.18000850
+```
+
+论文引用（Scientific Data 2026）：
+
+```
+Hao, Y. et al. Industrial Printed Circuit Board Surface Defect Dataset for Object Detection.
+Scientific Data (2026). https://doi.org/10.1038/s41597-026-07684-4
 ```
 
 使用本数据集需同时引用关联论文与 Zenodo 记录。

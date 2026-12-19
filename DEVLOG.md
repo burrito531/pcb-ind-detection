@@ -22,7 +22,7 @@
 | D7 | ONNX/TensorRT 计时 | 2026-12-13 白天（CPU）+ 12-15 夜–12-16 凌晨（GPU） | ✅ ONNX CPU 98.6 ms / PyTorch GPU 25.7 ms / TRT FP16 16.9 ms |
 | D8 | 图表 + README | 2026-12-10 起持续 | ✅ 6 张图 + README 实验表 |
 | D9 | 技术报告 + demo | 2026-12-13 晚（demo）+ 12-15 夜—12-16（报告） | ✅ `reports/technical_report.md/.pdf` + `app/demo.py` |
-| D10 | 简历 + 面试话术 | 2026-12-12 白天起，12-16 凌晨定稿 | ✅ `docs/RESUME.md`（含 E7 负结果与 Q13） |
+| D10 | 简历 + 面试话术 | 2026-12-12 白天起，12-16 凌晨定稿 | ✅ 个人求职文档（未随仓库公开）（含 E7 负结果与 Q13） |
 
 **计划外新增**：E6 部署计时（原计划只有"ONNX+TensorRT"一行，实际做成三档端到端分段计时 + τ 扫描 + 对齐闸门）；E7 二阶段 ROI 复判（原 E7 编号是强颜色增广，已改名 E8）；bootstrap CI 与功效核算（E4 之前加的）。
 
@@ -636,7 +636,7 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 2. **给 E4 写了方案与预注册**（§5.4）：两个 arm（过采样到 3:1、类别加权 BCE），并明确前置任务是给分类别 AP 加 bootstrap CI（`open` 在 val 只有 17 个框，单 seed 下 +0.05 无意义）。
 3. **发现 E3 会跑错模型档位**：`configs/e3_p2head.yaml` 原本指向 `models/yolo11-p2.yaml`。ultralytics 用 `guess_model_scale()` 从**文件名**推断 scale，这个文件名没有 scale 字母 → 静默按 **n 档**构建（2,707,872 参数 / 11.01 GFLOPs）。那跑出来的其实是"YOLO11**n**+P2 vs YOLO11**s** 基线"，结论全废。已改名为 `models/yolo11s-p2.yaml`（9,498,160 / 27.96）并改 config 指向；新增 `scripts/13_check_model.py` 对所有 config 打印实际构建的 scale/params/GFLOPs，文件名无 scale 字母直接告警返回非 0。
 4. 顺手修正报告/README 里 P2 的**代价数字口径**：之前一直写 "+65% GFLOPs"，那是 **n 档**的数；E3 实跑的是 **s 档**，代价是 +0.42% 参数 / +28.0% 算力。两个数都留着，但标注清楚档位。
-5. 写 `docs/RESUME.md`（简历三条 + 备用两条 + 措辞红线 + 12 个面试问答 + 一分钟自述），全部填本仓库实测数字。
+5. 写 个人求职文档（未随仓库公开）（简历三条 + 备用两条 + 措辞红线 + 12 个面试问答 + 一分钟自述），全部填本仓库实测数字。
 6. README 实验进度表改成真实状态（E0/E1/E2 ✅、E3/E4 预注册已写待跑）。
 
 ### 实测数字
@@ -652,11 +652,11 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 
 - `reports/technical_report.md` §5.3（E3 预注册）、§5.4（E4 方案 + 预注册）、§4.4 与 §5 的口径修正。
 - `scripts/13_check_model.py`（新）、`models/yolo11s-p2.yaml`（新）、`configs/e3_p2head.yaml`（改）。
-- `docs/RESUME.md`（新）、`README.md`（进度表 + 两个文档入口）。
+- `README.md`（进度表；当时含两个个人文档入口，公开仓库前已移除）。
 
 ### 和计划的偏差
 
-**"+65% 算力"这个数字没错，但它是 n 档的，我把它当 s 档的代价写进了 README 和报告。** 又是一个"数字对、前提错"的例子（上一次是 `warmup_bias_lr`）。共同点：框架有**隐式默认值**（档位从文件名推断、auto 优化器覆盖 lr0），而隐式默认值不会报错，只会让数字变得解释不了。已把这条写进 §5.3 和 RESUME 的"工程细节"，因为它本身就是面试素材。
+**"+65% 算力"这个数字没错，但它是 n 档的，我把它当 s 档的代价写进了 README 和报告。** 又是一个"数字对、前提错"的例子（上一次是 `warmup_bias_lr`）。共同点：框架有**隐式默认值**（档位从文件名推断、auto 优化器覆盖 lr0），而隐式默认值不会报错，只会让数字变得解释不了。已把这条写进 §5.3 和 个人求职文档 的"工程细节"，因为它本身就是面试素材。
 
 ### 遗留
 
@@ -790,7 +790,7 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 - ⬜ 等发话再跑 E4a/E4b 训练（各 ~3.3 h × 1 seed；两条 = 6.6 h）
 - ⬜ E6 部署分段计时（ONNX / TensorRT FP16 / τ 扫描）、Gradio demo
 - ⬜ 技术报告 §7 局限补 E1（冻结伤大目标）与 E3（scratch 召回崩）两条结论
-- ⬜ 简历 bullet 与面试话术收尾（`docs/RESUME.md` 已写，等数字齐了再定稿）
+- ⬜ 简历 bullet 与面试话术收尾（个人求职文档（未随仓库公开） 已写，等数字齐了再定稿）
 
 ---
 
@@ -823,7 +823,7 @@ E2-960 中途（ep88）：mAP@0.5 0.79307、mAP@0.5:0.95 0.54336、best 0.79893@
 - `pdf/pcbind_paper.txt`（16 页全文，供后续查表）
 - `reports/technical_report.md` 新增 §5.5，§6 从"设计"改成"CPU 已完成 + 待跑 TensorRT"
 - `scripts/16_export.py`、`17_bench_deploy.py`、`18_fig_deploy.py`；`reports/deploy_bench.md/.json`、`deploy_meta_640.json`、`figures/deploy_curve.png`
-- `docs/RESUME.md` 红线表那行从"基线没拿到"改成"拿到了但六处不同、不许并列"
+- 个人求职文档（未随仓库公开） 红线表那行从"基线没拿到"改成"拿到了但六处不同、不许并列"
 - commits `9503005`、`402b7b8`
 
 ### 和计划的偏差
@@ -1001,7 +1001,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 ### 做了什么
 
 1. **Gradio demo** `app/demo.py`：AOI 候选复判界面（300×300 ROI → 类别+置信度 → 双阈值分流：τ_high=0.50 自动 NG / 0.25~0.50 转人工 / <0.25 放行），CPU 可跑，默认加载 E0 baseline，可 `--weights` 换 E4b。
-2. **RESUME.md 更新**：加第 ⑥ 条部署口径 bullet；Q8 改成 E4 实测版（过采样无效、加权两口径打架未确认、stain 权重 0.887 推翻"加权因果"）；Q10 换成 E6 实数；Q12 说明 E4b 为何要补 seed；一分钟自述补部署句。
+2. **个人求职文档 更新**：加第 ⑥ 条部署口径 bullet；Q8 改成 E4 实测版（过采样无效、加权两口径打架未确认、stain 权重 0.887 推翻"加权因果"）；Q10 换成 E6 实数；Q12 说明 E4b 为何要补 seed；一分钟自述补部署句。
 3. **回归测试**：`tests/test_eval.py` 21 passed、`test_loss.py` 5 passed、`test_data.py` 4 passed（全部绿）。
 
 ### 实测数字
@@ -1013,7 +1013,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 ### 产出
 
 - `app/demo.py`（commit `b67812b`）、README「跑交互 demo」小节 + requirements 加 `gradio>=6.0`（`93fafc6`）
-- `docs/RESUME.md` 更新（`31dd39e`）
+- 个人求职文档（未随仓库公开） 更新（`31dd39e`）
 - `.gitignore` 加 `runs_demo.log`
 
 ### 和计划的偏差
@@ -1034,7 +1034,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 1. 确认 `reports/e4b_class_weight.csv` 三行齐（seed0/1/2 均 100 epoch，rc=0）。
 2. seed1 于 03:04、seed2 于 05:38 结束（起跑 00:27），GPU 已空闲（1301 MiB / 36% / 62°C）。
 3. 对 s1/s2 的 best.pt 顺序跑 `05_analyze.py --device cpu`（各约 90 s）。
-4. 汇总三 seed 与 E0 的对照；更新 §5.4.2（3 seed 表 + 判决 + 逐条核对 + 机制 + 限制）、§5 矩阵 E4b 行、顶部状态行、README、RESUME Q8/Q12、`figures/e4_imbalance.png`（改成 3 seed 均值）、本日志。
+4. 汇总三 seed 与 E0 的对照；更新 §5.4.2（3 seed 表 + 判决 + 逐条核对 + 机制 + 限制）、§5 矩阵 E4b 行、顶部状态行、README、个人求职文档 Q8/Q12、`figures/e4_imbalance.png`（改成 3 seed 均值）、本日志。
 
 ### 实测数字
 
@@ -1058,7 +1058,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 
 - `reports/technical_report.md` §5.4.2 重写（3 seed 表 + “补 seed 把未确认改成不显著” + 预注册逐条：1 命中、2 半命中、3 命中、结论“补频率不是有效杠杆成立”）、§5 矩阵 E4b 行、顶部状态行
 - `figures/e4_imbalance.png`（改成 E4b 3 seed 均值；标题“补 seed 后也不显著”）
-- `README.md` E4b 行、`docs/RESUME.md` Q8/Q12
+- `README.md` E4b 行、个人求职文档（未随仓库公开） Q8/Q12
 - 本日志；commit 见 git log
 
 ### 和计划的偏差
@@ -1084,7 +1084,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
    - PyTorch FP32 GPU（`--backend pt --device 0 --n 60`）
    - TensorRT FP16 GPU（`--backend engine --device 0 --n 60`）
    - 精度：ultralytics `val(split=val, conf=0.001, iou=0.7, batch=1)` 各跑一次，PT vs TRT-FP16。
-6. 更新 `reports/technical_report.md` §6.3（把"待跑"换成结果）、§7 局限条目 2/13、顶部状态行；README E6 行；`docs/RESUME.md` Q10；commit。
+6. 更新 `reports/technical_report.md` §6.3（把"待跑"换成结果）、§7 局限条目 2/13、顶部状态行；README E6 行；个人求职文档（未随仓库公开） Q10；commit。
 
 ### 实测数字（60 张 val，batch=1，conf 0.25，iou 0.7）
 
@@ -1113,7 +1113,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 
 - `reports/deploy_bench_trt.md/.json`、`reports/deploy_bench_pt_gpu.md/.json`、`reports/deploy_meta_640.json`（含 engine 路径）
 - `scripts/17_bench_deploy.py` 新增 `--backend engine`（含 ultralytics engine 元数据头兼容）
-- `reports/technical_report.md` §6.3 + §7；`README.md` E6 行；`docs/RESUME.md` Q10
+- `reports/technical_report.md` §6.3 + §7；`README.md` E6 行；个人求职文档（未随仓库公开） Q10
 - 本日志；commit 见 git log
 
 ### 和计划的偏差 / 教训
@@ -1142,7 +1142,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 3. **训分类器**：`scripts/21_train_roi_cls.py`（torchvision ResNet18 ImageNet 预训练，25 epoch，~62 s/epoch，1555 s）。`YOLO('yolo11n-cls.pt')` 下载失败（GitHub 443 超时）→ 改用 torchvision；权重用 `curl -C -` 断点续传下载（~6 分钟）。
 4. **复判评估**：`scripts/22_e7_rescore.py` 对 E0-s0 在 val 的 2,781 个预测框裁块 → softmax → 三个变体，用本仓库 evaluate + bootstrap CI 评估。修了两处报告 bug：`%（` 的 `%` 转义、混淆矩阵列标签数（(nc+1)×(nc+1) 需 8+missed 列、行是 8+background）。
 5. **出图**：`scripts/24_fig_e7.py` → `figures/e7_rescore.png`（左分类别 acc，右三变体 mAP 对照），已目视。
-6. **写文档**：报告 §5.6 结果、§5 矩阵加 E7 行、头部状态改"已归档（v1.0）"、§7 局限、附录索引；README 实验进度表加 E7 / E8 / R1；`docs/RESUME.md` 新增 ⑦ bullet 与 Q13。
+6. **写文档**：报告 §5.6 结果、§5 矩阵加 E7 行、头部状态改"已归档（v1.0）"、§7 局限、附录索引；README 实验进度表加 E7 / E8 / R1；个人求职文档（未随仓库公开） 新增 ⑦ bullet 与 Q13。
 
 ### 实测数字
 
@@ -1155,7 +1155,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 
 - `scripts/20_make_crops.py`、`21_train_roi_cls.py`、`22_e7_rescore.py`、`24_fig_e7.py`
 - `reports/e7_roi_cls.md/.json`、`reports/e7_rescore.md/.json`、`figures/e7_rescore.png`、`models/e7_roi_cls.pt`（*.pt 已在 .gitignore）
-- 报告 §5.6 结果 + §5 矩阵 + 附录；README 表；RESUME ⑦/Q13
+- 报告 §5.6 结果 + §5 矩阵 + 附录；README 表；个人求职文档 ⑦/Q13
 - `.gitignore` 增加 `data/crops/`（派生数据，可由脚本 20 重建）
 
 ### 和计划的偏差 / 教训
@@ -1166,7 +1166,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 
 ### 遗留
 
-- ✅ 简历 bullet 定稿（`docs/RESUME.md` ⑦ + Q13）
+- ✅ 简历 bullet 定稿（个人求职文档（未随仓库公开） ⑦ + Q13）
 - ⬜ （可选）dynamic batch 引擎重导 + 吞吐测试；跨机器复测
 - ⬜ （可选）E8 强颜色增广；R1 论文协议复现（9.5 h，需占用唯一一次 test 复核）
 - ⬜ 归档：重新导出 `reports/technical_report.pdf`，`git tag v1.0`（见下条 01:20 收尾）
@@ -1199,7 +1199,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 ### 产出
 
 - `reports/test_final_eval.md/.json`、`reports/analysis_e0_baseline_s_s0_test.md/.json`
-- `reports/technical_report.md` 新增 **§5.7 一次性 test 复核**；§5 矩阵加 T1 行；§7 局限第 12 条更新；头部状态改 v1.1；`docs/PAPER_ALIGNMENT.md` 更新"划分已对齐、剩五处不同"与"同 test 我们 0.716 vs 论文 0.750、差距不可归因"；`docs/RESUME.md` ①②⑥、红线表、Q14；`docs/CHECKLIST.md` v1.1；重导 `reports/technical_report.pdf`；tag `v1.1`。
+- `reports/technical_report.md` 新增 **§5.7 一次性 test 复核**；§5 矩阵加 T1 行；§7 局限第 12 条更新；头部状态改 v1.1；`docs/PAPER_ALIGNMENT.md` 更新"划分已对齐、剩五处不同"与"同 test 我们 0.716 vs 论文 0.750、差距不可归因"；个人求职文档（未随仓库公开） ①②⑥、红线表、Q14；个人收尾清单（未随仓库公开） v1.1；重导 `reports/technical_report.pdf`；tag `v1.1`。
 
 ### 和计划的偏差 / 教训
 
@@ -1236,14 +1236,14 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 - 动态引擎 build 348 s，与静态 363 s 同量级；导出+构建+5 档 bench 共约 12 分钟，与原估 15 分钟接近。
 
 ### 遗留
-- E8 三 seed 跑完后的早间交接（读 `reports/e8_strong_color.csv`、对比 E0 2σ、逐条核对预注册、3 seed CPU 分析、更新报告/README/RESUME/DEVLOG、提交）。
+- E8 三 seed 跑完后的早间交接（读 `reports/e8_strong_color.csv`、对比 E0 2σ、逐条核对预注册、3 seed CPU 分析、更新报告/README/个人求职文档/DEVLOG、提交）。
 
 
 ## 2026-12-17（周四）08:50–09:30 · E8 强颜色增广出结果（3 seed）
 
 ### 做了什么
 - 早上 08:50 交接提醒触发：E8 三个 seed（2026-12-16 23:41 起跑，job `bash-7162a65e8e014fee`）在 09:10 全部跑完（exit 0）。
-- 读 `reports/e8_strong_color.csv`（3 行齐）与各 `runs/e8_strong_color_s*/results.csv`；对三个 best.pt 跑 CPU 分析（`scripts/05_analyze.py --run runs/e8_strong_color_s{0,1,2} --device cpu --imgsz 640 --error-conf 0.25`）；新写 `scripts/28_fig_e8.py` → `figures/e8_strong_color.png`（左：整体双口径 + 误差棒；右：分类别对照）并目视；更新报告 §5.8 结果 / §5 矩阵 E8 行 / 头部 v1.2 / §5.5 那句"未测"改写、README、RESUME（Q12 加 3 seed 名单、Q13 补 E8 句）、CHECKLIST v1.3、PAPER_ALIGNMENT 两条建议状态。
+- 读 `reports/e8_strong_color.csv`（3 行齐）与各 `runs/e8_strong_color_s*/results.csv`；对三个 best.pt 跑 CPU 分析（`scripts/05_analyze.py --run runs/e8_strong_color_s{0,1,2} --device cpu --imgsz 640 --error-conf 0.25`）；新写 `scripts/28_fig_e8.py` → `figures/e8_strong_color.png`（左：整体双口径 + 误差棒；右：分类别对照）并目视；更新报告 §5.8 结果 / §5 矩阵 E8 行 / 头部 v1.2 / §5.5 那句"未测"改写、README、个人求职文档（Q12 加 3 seed 名单、Q13 补 E8 句）、个人收尾清单 v1.3、PAPER_ALIGNMENT 两条建议状态。
 
 ### 实测数字
 - 日志口径（ultralytics val，末轮）：s0 0.83598/0.62586、s1 0.83070/0.59818、s2 0.85502/0.62335 → **mAP@0.5 0.8406 ± 0.0128**、**mAP@0.5:0.95 0.6158 ± 0.0153**；对 E0（0.83196±0.00991 / 0.61041±0.00563）：Δ mAP50 **+0.0086（0.87σ_E0，门槛 0.0198）**、Δ mAP50-95 **+0.0054（0.96σ_E0）** → **都不显著**。
@@ -1253,7 +1253,7 @@ short 0.874→**0.849**、spurious 0.692→0.689。误报结构 97/23/48 → 101
 - 方差观察：E8 的 seed 间 σ（0.0128/0.0153 与 0.0151/0.0125）比 E0（0.0099/0.0056 与 0.0134/0.0089）大，与 E4b 一样是"增加扰动→方差变大"。
 
 ### 产出
-`figures/e8_strong_color.png`、`scripts/28_fig_e8.py`、`reports/analysis_e8_strong_color_s{0,1,2}_val.md/.json`、报告 §5.8 结果（含"为什么论文建议在这里不奏效"三条解释）、README/RESUME/CHECKLIST/PAPER_ALIGNMENT/DEVLOG 同步、重导 PDF。
+`figures/e8_strong_color.png`、`scripts/28_fig_e8.py`、`reports/analysis_e8_strong_color_s{0,1,2}_val.md/.json`、报告 §5.8 结果（含"为什么论文建议在这里不奏效"三条解释）、README/个人求职文档/个人收尾清单/PAPER_ALIGNMENT/DEVLOG 同步、重导 PDF。
 
 ### 和计划的偏差 / 教训
 - 原计划 E8 只是"候选"，是 12-16 晚用户拍板做的；结论是**负结果**——而"负结果也是结果"已第三次出现（E4b、E7、E8）。

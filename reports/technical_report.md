@@ -836,6 +836,5 @@ python scripts/09_probe_batch.py --config e2_scale_960 --batch 4
 | `reports/e7_roi_cls.md` / `e7_rescore.md` | E7 分类器与三种复判变体结果 |
 | `reports/deploy_bench*.md` | E6 CPU/ONNX、PyTorch GPU、TensorRT FP16 计时与精度 |
 | `reports/technical_report.pdf` | 本报告 A4 版（`scripts/23_export_report_pdf.py` 导出） |
-| `docs/RESUME.md` | 简历 bullet、措辞红线、面试问答 |
 | `docs/GLOSSARY.md` | 初学者术语表（含配置行号） |
 | `docs/PAPER_ALIGNMENT.md` | 与官方论文基线的对齐与不可比声明 |
